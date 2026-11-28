@@ -1,5 +1,4 @@
 @echo off
-REM Compila o Saldo.exe (requer Go 1.22+ : https://go.dev/dl/)
 cd /d "%~dp0"
 if not exist rsrc_windows_amd64.syso go run tools/winres/main.go
 set CGO_ENABLED=0
