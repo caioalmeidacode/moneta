@@ -53,3 +53,18 @@ go run tools/winres/main.go
 | `data.json` | All months; values stored in cents |
 | `webview/` | Window profile |
 | `session.json` | Port and token of the running instance |
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `main.go`, `api.go`, `events.go` | Local HTTP server, API and window lifetime |
+| `store.go` | Months, entries and validation; saved to `data.json` |
+| `platform_*.go` | Windows window, icon and shell integration |
+| `web/` | Embedded interface |
+| `assets/` | Icon source |
+| `tools/winres/` | Windows resource generator |
+
+## License
+
+Fonts: Geist, SIL Open Font License (`web/fonts/LICENSE.txt`).
