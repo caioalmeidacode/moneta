@@ -1,6 +1,6 @@
 //go:build !windows
 
-package main
+package shell
 
 import (
 	"fmt"
@@ -17,10 +17,11 @@ func opener() string {
 	return "xdg-open"
 }
 
-func openPath(p string) { exec.Command(opener(), p).Start() }
-func openURL(u string)  { exec.Command(opener(), u).Start() }
+func OpenPath(p string) { exec.Command(opener(), p).Start() }
 
-func openWindow(root, url string) {
+func openURL(u string) { exec.Command(opener(), u).Start() }
+
+func OpenWindow(root, url string) {
 	for _, b := range []string{"microsoft-edge", "google-chrome", "chromium", "chromium-browser", "brave-browser"} {
 		if p, err := exec.LookPath(b); err == nil {
 			cmd := exec.Command(p, "--app="+url, "--user-data-dir="+filepath.Join(root, "webview"),
@@ -34,9 +35,9 @@ func openWindow(root, url string) {
 	openURL(url)
 }
 
-func fatal(msg string) {
+func Fatal(msg string) {
 	fmt.Fprintln(os.Stderr, msg)
 	os.Exit(1)
 }
 
-func startIconFixer() {}
+func StartIconFixer() {}

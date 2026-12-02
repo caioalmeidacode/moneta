@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"encoding/json"
@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"saldo/internal/jsonfile"
 )
 
 const (
@@ -55,15 +57,13 @@ type Store struct {
 	timer *time.Timer
 }
 
-var store *Store
-
-func openStore(root string) (*Store, error) {
+func Open(root string) (*Store, error) {
 	s := &Store{path: filepath.Join(root, "data.json")}
-	err := readJSON(s.path, &s.data)
+	err := jsonfile.Read(s.path, &s.data)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		s.data = Data{Version: dataVersion, Months: map[string]*Month{currentMonthKey(): starterMonth()}}
-		if err := writeJSON(s.path, s.data); err != nil {
+		if err := jsonfile.Write(s.path, s.data); err != nil {
 			return nil, err
 		}
 	case err != nil:
@@ -133,7 +133,7 @@ func (s *Store) Flush() {
 		s.timer.Stop()
 		s.timer = nil
 	}
-	writeJSON(s.path, s.data)
+	jsonfile.Write(s.path, s.data)
 }
 
 func sanitizeMonth(m *Month) error {
@@ -196,25 +196,4 @@ func clip(s string, n int) string {
 		return string(r[:n])
 	}
 	return s
-}
-
-func readJSON(path string, v any) error {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(b, v)
-}
-
-func writeJSON(path string, v any) error {
-	os.MkdirAll(filepath.Dir(path), 0o755)
-	b, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
 }

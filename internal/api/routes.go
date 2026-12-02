@@ -1,34 +1,18 @@
-package main
+package api
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+
+	"saldo/internal/server"
+	"saldo/internal/shell"
+	"saldo/internal/store"
 )
 
-func newID() string {
-	b := make([]byte, 6)
-	rand.Read(b)
-	return hex.EncodeToString(b)
-}
-
-func writeJSONResp(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, err error) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(400)
-	json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
-}
-
-func registerAPI(mux *http.ServeMux, token, root string) {
+func Register(mux *http.ServeMux, token, version, root string, data *store.Store, events *server.Hub) {
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			t := r.Header.Get("X-Saldo")
@@ -55,8 +39,8 @@ func registerAPI(mux *http.ServeMux, token, root string) {
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
-		hub.Join()
-		defer hub.Leave()
+		events.Join()
+		defer events.Leave()
 		fmt.Fprintf(w, "retry: 1500\n\n")
 		fl.Flush()
 		tick := time.NewTicker(15 * time.Second)
@@ -73,36 +57,36 @@ func registerAPI(mux *http.ServeMux, token, root string) {
 	})
 
 	handle("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
-		months, err := store.Snapshot()
+		months, err := data.Snapshot()
 		if err != nil {
-			writeErr(w, err)
+			server.WriteError(w, err)
 			return
 		}
-		writeJSONResp(w, map[string]any{
-			"version": appVersion,
+		server.WriteJSON(w, map[string]any{
+			"version": version,
 			"dataDir": root,
 			"months":  json.RawMessage(months),
 		})
 	})
 
 	handle("PUT /api/months/{key}", func(w http.ResponseWriter, r *http.Request) {
-		var m Month
+		var m store.Month
 		defer r.Body.Close()
 		if err := json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&m); err != nil {
-			writeErr(w, err)
+			server.WriteError(w, err)
 			return
 		}
 		key := r.PathValue("key")
-		if err := store.PutMonth(key, m); err != nil {
-			writeErr(w, err)
+		if err := data.PutMonth(key, m); err != nil {
+			server.WriteError(w, err)
 			return
 		}
-		writeJSONResp(w, map[string]bool{"ok": true})
+		server.WriteJSON(w, map[string]bool{"ok": true})
 	})
 
 	handle("POST /api/open-data", func(w http.ResponseWriter, r *http.Request) {
-		store.Flush()
-		openPath(root)
-		writeJSONResp(w, map[string]bool{"ok": true})
+		data.Flush()
+		shell.OpenPath(root)
+		server.WriteJSON(w, map[string]bool{"ok": true})
 	})
 }

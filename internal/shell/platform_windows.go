@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package shell
 
 import (
 	"os"
@@ -12,7 +12,7 @@ import (
 
 const createNoWindow = 0x08000000
 
-func openPath(p string) {
+func OpenPath(p string) {
 	exec.Command("explorer", p).Start()
 }
 
@@ -44,7 +44,7 @@ func findAppBrowser() string {
 	return ""
 }
 
-func openWindow(root, url string) {
+func OpenWindow(root, url string) {
 	browser := findAppBrowser()
 	if browser == "" {
 		openURL(url)
@@ -67,7 +67,7 @@ func openWindow(root, url string) {
 	go cmd.Wait()
 }
 
-func fatal(msg string) {
+func Fatal(msg string) {
 	mb := user32.NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(msg)
 	c, _ := syscall.UTF16PtrFromString("Saldo")

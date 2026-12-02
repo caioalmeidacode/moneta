@@ -30,7 +30,7 @@ build.bat
 sh build.sh
 ```
 
-Output: `dist/Saldo.exe`. Windows resources (icon, version info, manifest) live in `rsrc_windows_amd64.syso`; regenerate with:
+Output: `dist/Saldo.exe`. Windows resources (icon, version info, manifest) live in `cmd/saldo/rsrc_windows_amd64.syso`; regenerate with:
 
 ```
 go run tools/winres/main.go
@@ -58,9 +58,12 @@ go run tools/winres/main.go
 
 | Path | Purpose |
 | --- | --- |
-| `main.go`, `api.go`, `events.go` | Local HTTP server, API and window lifetime |
-| `store.go` | Months, entries and validation; saved to `data.json` |
-| `platform_*.go` | Windows window, icon and shell integration |
+| `cmd/saldo/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
+| `internal/api/` | HTTP routes of the interface |
+| `internal/store/` | Months, entries and validation; saved to `data.json` |
+| `internal/server/` | Local listener, JSON responses and the event stream hub |
+| `internal/shell/` | Data folder, running instance, app window, icon and dialogs; `platform_*.go` per system |
+| `internal/jsonfile/` | Atomic JSON file reads and writes |
 | `web/` | Embedded interface |
 | `assets/` | Icon source |
 | `tools/winres/` | Windows resource generator |

@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"sync"
@@ -11,8 +11,6 @@ type Hub struct {
 	ever     bool
 	lastSeen time.Time
 }
-
-var hub = &Hub{}
 
 func (h *Hub) Join() {
 	h.mu.Lock()
