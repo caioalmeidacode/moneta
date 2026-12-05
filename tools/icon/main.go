@@ -52,30 +52,6 @@ func inRim(u, v float64) bool {
 	return u >= -w && u <= depth+w
 }
 
-func star() []pt {
-	var out []pt
-	for i := 0; i < 10; i++ {
-		r := ry * 0.44
-		if i%2 == 1 {
-			r = ry * 0.19
-		}
-		a := math.Pi*float64(i)/5 - math.Pi/2
-		out = append(out, pt{r * math.Cos(a), r*math.Sin(a) + ry*0.03})
-	}
-	return out
-}
-
-func inPoly(p pt, poly []pt) bool {
-	in := false
-	for i, j := 0, len(poly)-1; i < len(poly); j, i = i, i+1 {
-		a, b := poly[i], poly[j]
-		if (a.y > p.y) != (b.y > p.y) && p.x < (b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x {
-			in = !in
-		}
-	}
-	return in
-}
-
 func reedRows() []float64 {
 	var out []float64
 	for i := 1; i < reeds; i++ {
@@ -103,9 +79,6 @@ func shade(p pt) float64 {
 		g = 1
 		if !inFace(u, v, ring-0.035) && inFace(u, v, ring+0.035) {
 			g = 0.68
-		}
-		if inPoly(pt{u / rx * ry, v}, star()) {
-			g = 0.74
 		}
 	}
 	return g
@@ -156,15 +129,6 @@ func coinSVG(stroke float64) string {
 	b.WriteString(`</g>`)
 	fmt.Fprintf(&b, `<ellipse rx="%s" ry="%s" fill="#fff"/>`, f(rx), f(ry))
 	fmt.Fprintf(&b, `<ellipse rx="%s" ry="%s" fill="none" stroke="#000" stroke-opacity="0.32" stroke-width="%s"/>`, f(rx*ring), f(ry*ring), f(ry*0.07))
-	var d strings.Builder
-	for i, p := range star() {
-		cmd := "L"
-		if i == 0 {
-			cmd = "M"
-		}
-		fmt.Fprintf(&d, "%s%s %s ", cmd, f(p.x*rx/ry), f(p.y))
-	}
-	fmt.Fprintf(&b, `<path d="%sZ" fill="#000" fill-opacity="0.26"/>`, d.String())
 	b.WriteString(`</g>`)
 	return b.String()
 }
