@@ -1,6 +1,11 @@
 package web
 
-import "embed"
+import (
+	"embed"
+	"io/fs"
+)
 
 //go:embed app.css app.js fonts img index.html
-var Files embed.FS
+var raw embed.FS
+
+var Files fs.FS = stampedFS{raw}
