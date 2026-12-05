@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	appUserModelID = "caioalmeidacode.Saldo"
-	appDisplayName = "Saldo"
+	appUserModelID = "caioalmeidacode.Moneta"
+	appDisplayName = "Moneta"
 )
 
 type propKey struct {

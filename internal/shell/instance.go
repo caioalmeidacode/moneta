@@ -8,22 +8,40 @@ import (
 	"runtime"
 	"time"
 
-	"saldo/internal/jsonfile"
+	"moneta/internal/jsonfile"
 )
 
 func DataRoot() string {
-	if d := os.Getenv("SALDO_DATA"); d != "" {
+	if d := os.Getenv("MONETA_DATA"); d != "" {
 		return d
 	}
+	return defaultRoot("Moneta", ".moneta")
+}
+
+func defaultRoot(name, hidden string) string {
 	if runtime.GOOS == "windows" {
 		if ad := os.Getenv("APPDATA"); ad != "" {
-			return filepath.Join(ad, "Saldo")
+			return filepath.Join(ad, name)
 		}
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		return filepath.Join(home, ".saldo")
+		return filepath.Join(home, hidden)
 	}
-	return "saldo-data"
+	return "moneta-data"
+}
+
+func AdoptLegacyData(root string) {
+	if os.Getenv("MONETA_DATA") != "" {
+		return
+	}
+	if _, err := os.Stat(root); err == nil {
+		return
+	}
+	legacy := defaultRoot("Saldo", ".saldo")
+	if st, err := os.Stat(legacy); err == nil && st.IsDir() {
+		os.MkdirAll(filepath.Dir(root), 0o755)
+		os.Rename(legacy, root)
+	}
 }
 
 type Session struct {

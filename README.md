@@ -1,4 +1,4 @@
-# Saldo
+# Moneta
 
 Minimal monthly expense tracker for Windows. One screen per month: expense blocks with itemized entries, income list, balance and a six-month history.
 
@@ -30,9 +30,10 @@ build.bat
 sh build.sh
 ```
 
-Output: `dist/Saldo.exe`. Windows resources (icon, version info, manifest) live in `cmd/saldo/rsrc_windows_amd64.syso`; regenerate with:
+Output: `dist/Moneta.exe`. Windows resources (icon, version info, manifest) live in `cmd/moneta/rsrc_windows_amd64.syso`. Regenerate the icon set, then the resources:
 
 ```
+go run tools/icon/main.go
 go run tools/winres/main.go
 ```
 
@@ -40,13 +41,13 @@ go run tools/winres/main.go
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-data` | `%APPDATA%\Saldo` | Data folder |
+| `-data` | `%APPDATA%\Moneta` | Data folder |
 | `-port` | `47625` | Fixed local port |
 | `-no-window` | `false` | Run the server without opening a window |
 
 ## Data
 
-`%APPDATA%\Saldo`
+`%APPDATA%\Moneta` (`MONETA_DATA` overrides it). Data from `%APPDATA%\Saldo` is adopted on first start.
 
 | Path | Content |
 | --- | --- |
@@ -58,14 +59,15 @@ go run tools/winres/main.go
 
 | Path | Purpose |
 | --- | --- |
-| `cmd/saldo/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
+| `cmd/moneta/` | Entry point: flags, wiring, window lifetime; Windows resources (`rsrc_windows_amd64.syso`) |
 | `internal/api/` | HTTP routes of the interface |
 | `internal/store/` | Months, entries and validation; saved to `data.json` |
 | `internal/server/` | Local listener, JSON responses and the event stream hub |
 | `internal/shell/` | Data folder, running instance, app window, icon and dialogs; `platform_*.go` per system |
 | `internal/jsonfile/` | Atomic JSON file reads and writes |
 | `web/` | Embedded interface |
-| `assets/` | Icon source |
+| `assets/` | Icon sources |
+| `tools/icon/` | Icon generator: `assets/icon.svg`, `assets/moneta.ico`, `web/img` |
 | `tools/winres/` | Windows resource generator |
 
 ## License

@@ -57,7 +57,7 @@ func fixWindowIcons(stop <-chan struct{}) {
 		if v, _, _ := procIsWindowVisible.Call(hwnd); v == 0 {
 			return 1
 		}
-		if windowText(procGetClassNameW, hwnd) != "Chrome_WidgetWin_1" || windowText(procGetWindowTextW, hwnd) != "Saldo" {
+		if windowText(procGetClassNameW, hwnd) != "Chrome_WidgetWin_1" || windowText(procGetWindowTextW, hwnd) != "Moneta" {
 			return 1
 		}
 		tagWindow(hwnd)

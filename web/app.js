@@ -1,12 +1,12 @@
 "use strict";
 
 const qs = new URLSearchParams(location.search);
-const TOKEN = qs.get("t") || sessionStorage.getItem("saldo_t") || "";
-sessionStorage.setItem("saldo_t", TOKEN);
+const TOKEN = qs.get("t") || sessionStorage.getItem("moneta_t") || "";
+sessionStorage.setItem("moneta_t", TOKEN);
 if (qs.has("t")) history.replaceState(null, "", "/");
 
 async function api(method, path, body) {
-  const opt = { method, headers: { "X-Saldo": TOKEN } };
+  const opt = { method, headers: { "X-Moneta": TOKEN } };
   if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers["Content-Type"] = "application/json"; }
   const r = await fetch(path, opt);
   let data = null;
@@ -36,7 +36,7 @@ const ICON = {
   layers: '<path d="m12.83 2.18 8.58 3.9a1 1 0 0 1 0 1.83l-8.58 3.9a2 2 0 0 1-1.66 0L2.6 7.91a1 1 0 0 1 0-1.83l8.58-3.9a2 2 0 0 1 1.66 0Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
-const LOGO = '<svg viewBox="0 0 18 18"><rect x="1" y="2.5" width="16" height="3.4" rx=".8" fill="#fff"/><rect x="1" y="7.3" width="11.4" height="3.4" rx=".8" fill="#8c8c8c"/><rect x="1.5" y="12.6" width="6.4" height="2.4" rx=".6" fill="none" stroke="#fff" stroke-width="1"/></svg>';
+const LOGO = '<svg viewBox="0 0 18 18"><g class="coin"><g transform="translate(8.1 9) rotate(-16)"><path d="M0 -6.4 L1.7 -6.4 A3.7 6.4 0 0 1 1.7 6.4 L0 6.4 Z" fill="#8c8c8c"/><path d="M0 -5.77H3.31M0 -3.99H4.59M0 -1.42H5.31M0 1.42H5.31M0 3.99H4.59M0 5.77H3.31" stroke="#000" stroke-opacity=".45" stroke-width=".35"/><ellipse rx="3.7" ry="6.4" fill="#fff"/><ellipse rx="2.96" ry="5.12" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".5"/></g></g></svg>';
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -60,7 +60,7 @@ function parseMoney(raw) {
   return Number.isFinite(v) && v >= 0 && v <= 100000000000 ? v : null;
 }
 
-const S = { months: {}, key: TODAY, version: "", dataDir: "", pending: new Set(), saveTimer: 0, shownBalance: null, drag: null };
+const S = { months: {}, key: TODAY, dataDir: "", pending: new Set(), saveTimer: 0, shownBalance: null, drag: null };
 
 const cur = () => S.months[S.key];
 const findBlock = id => cur().blocks.find(b => b.id === id);
@@ -105,7 +105,7 @@ async function flush() {
 
 window.addEventListener("beforeunload", () => {
   for (const k of S.pending) {
-    fetch(`/api/months/${k}`, { method: "PUT", keepalive: true, headers: { "X-Saldo": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(S.months[k] || { incomes: [], blocks: [] }) });
+    fetch(`/api/months/${k}`, { method: "PUT", keepalive: true, headers: { "X-Moneta": TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(S.months[k] || { incomes: [], blocks: [] }) });
   }
 });
 
@@ -113,7 +113,7 @@ function renderTop() {
   $("#top").innerHTML = `
     <div class="brand">
       <div class="logo">${LOGO}</div>
-      <div><div class="word">Saldo</div><div class="ver mono">v${esc(S.version)}</div></div>
+      <div class="word">Moneta</div>
     </div>
     <div class="month-nav">
       <button class="btn ghost icon" data-act="prev" title="Mês anterior (Ctrl+←)">${icon("left")}</button>
@@ -725,7 +725,6 @@ async function boot() {
   try {
     const st = await api("GET", "/api/state");
     S.months = st.months || {};
-    S.version = st.version;
     S.dataDir = st.dataDir;
   } catch (e) {
     document.body.innerHTML = `<div class="empty"><h3>Não foi possível conectar</h3><p>${esc(e.message)}</p></div>`;

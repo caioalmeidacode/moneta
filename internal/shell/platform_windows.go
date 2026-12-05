@@ -70,7 +70,7 @@ func OpenWindow(root, url string) {
 func Fatal(msg string) {
 	mb := user32.NewProc("MessageBoxW")
 	t, _ := syscall.UTF16PtrFromString(msg)
-	c, _ := syscall.UTF16PtrFromString("Saldo")
+	c, _ := syscall.UTF16PtrFromString("Moneta")
 	mb.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), 0x10)
 	os.Exit(1)
 }

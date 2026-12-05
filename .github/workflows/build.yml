@@ -12,5 +12,5 @@ jobs:
       - run: sh build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Saldo
-          path: dist/Saldo.exe
+          name: Moneta
+          path: dist/Moneta.exe

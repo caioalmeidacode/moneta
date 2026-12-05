@@ -62,13 +62,10 @@ header.top {
 }
 .brand { display: flex; align-items: center; gap: 11px; }
 .brand .word { font-family: "Geist Pixel", monospace; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; }
-.brand .ver { font-size: 10px; color: var(--fg-4); margin-top: 1px; letter-spacing: .02em; }
 .logo { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line-2); background: radial-gradient(circle at 50% 30%, #1c1c1c, #050505); display: grid; place-items: center; }
 .logo svg { width: 18px; height: 18px; }
-.logo rect { transform-box: fill-box; transform-origin: left; animation: barIn .8s var(--out) both; }
-.logo rect:nth-child(2) { animation-delay: .08s; }
-.logo rect:nth-child(3) { animation-delay: .16s; }
-@keyframes barIn { from { transform: scaleX(0); } }
+.logo .coin { transform-box: fill-box; transform-origin: center; animation: coinIn .9s var(--out) both; }
+@keyframes coinIn { from { transform: scaleX(.08); opacity: 0; } }
 
 .month-nav { display: flex; align-items: center; gap: 6px; }
 .month-nav .label { min-width: 220px; text-align: center; cursor: pointer; padding: 6px 12px; border-radius: 10px; transition: background var(--t); }

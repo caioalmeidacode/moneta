@@ -12,15 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"saldo/internal/api"
-	"saldo/internal/jsonfile"
-	"saldo/internal/server"
-	"saldo/internal/shell"
-	"saldo/internal/store"
-	"saldo/web"
+	"moneta/internal/api"
+	"moneta/internal/jsonfile"
+	"moneta/internal/server"
+	"moneta/internal/shell"
+	"moneta/internal/store"
+	"moneta/web"
 )
-
-const appVersion = "1.0.0-alpha.1"
 
 func main() {
 	noWindow := flag.Bool("no-window", false, "não abrir janela (apenas servidor)")
@@ -31,6 +29,8 @@ func main() {
 	root := shell.DataRoot()
 	if *dataFlag != "" {
 		root = *dataFlag
+	} else {
+		shell.AdoptLegacyData(root)
 	}
 	os.MkdirAll(root, 0o755)
 
@@ -49,7 +49,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	events := &server.Hub{}
-	api.Register(mux, token, appVersion, root, data, events)
+	api.Register(mux, token, root, data, events)
 	files := http.FileServer(http.FS(web.Files))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, ".woff2") {
@@ -72,7 +72,7 @@ func main() {
 
 	url := fmt.Sprintf("http://127.0.0.1:%d/?t=%s", port, token)
 	if *noWindow {
-		fmt.Println("Saldo rodando em", url)
+		fmt.Println("Moneta rodando em", url)
 		select {}
 	}
 

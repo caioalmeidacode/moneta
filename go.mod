@@ -1,3 +1,3 @@
-module saldo
+module moneta
 
 go 1.22

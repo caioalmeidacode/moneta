@@ -7,15 +7,15 @@ import (
 	"net/http"
 	"time"
 
-	"saldo/internal/server"
-	"saldo/internal/shell"
-	"saldo/internal/store"
+	"moneta/internal/server"
+	"moneta/internal/shell"
+	"moneta/internal/store"
 )
 
-func Register(mux *http.ServeMux, token, version, root string, data *store.Store, events *server.Hub) {
+func Register(mux *http.ServeMux, token, root string, data *store.Store, events *server.Hub) {
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
-			t := r.Header.Get("X-Saldo")
+			t := r.Header.Get("X-Moneta")
 			if t == "" {
 				t = r.URL.Query().Get("t")
 			}
@@ -28,7 +28,7 @@ func Register(mux *http.ServeMux, token, version, root string, data *store.Store
 	}
 	handle := func(pattern string, h http.HandlerFunc) { mux.HandleFunc(pattern, guard(h)) }
 
-	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("saldo")) })
+	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("moneta")) })
 
 	handle("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		fl, ok := w.(http.Flusher)
@@ -63,7 +63,6 @@ func Register(mux *http.ServeMux, token, version, root string, data *store.Store
 			return
 		}
 		server.WriteJSON(w, map[string]any{
-			"version": version,
 			"dataDir": root,
 			"months":  json.RawMessage(months),
 		})
