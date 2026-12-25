@@ -79,7 +79,7 @@ The version is fixed at `33.25.12.7` in `tools/winres/main.go`.
 | `internal/server/` | Local listener, JSON responses and the event stream hub |
 | `internal/shell/` | Data folder, running instance, app window, icon and dialogs; `platform_*.go` per system |
 | `internal/jsonfile/` | Atomic JSON file reads and writes |
-| `web/` | Embedded interface |
+| `web/` | Embedded interface; `house.css` is the style shared by every app (type, buttons, panels, bars), `app.css` the layout of this one |
 | `assets/` | Icon sources |
 | `tools/icon/` | Icon generator: `assets/icon.svg`, `assets/moneta.ico`, `web/img` |
 | `tools/winres/` | Windows resource generator |
@@ -87,4 +87,4 @@ The version is fixed at `33.25.12.7` in `tools/winres/main.go`.
 
 ## License
 
-Fonts: Geist, SIL Open Font License (`web/fonts/LICENSE.txt`).
+Fonts: Geist, Geist Mono and Geist Pixel, SIL Open Font License (`web/fonts/LICENSE.txt`).

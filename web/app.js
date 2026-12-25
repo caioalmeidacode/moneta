@@ -29,9 +29,9 @@ const ICON = {
   dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   grip: '<circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/>',
   folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9"/>',
   layers: '<path d="m12.83 2.18 8.58 3.9a1 1 0 0 1 0 1.83l-8.58 3.9a2 2 0 0 1-1.66 0L2.6 7.91a1 1 0 0 1 0-1.83l8.58-3.9a2 2 0 0 1 1.66 0Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
@@ -116,21 +116,19 @@ window.addEventListener("beforeunload", () => {
 });
 
 function renderTop() {
-  $("#top").innerHTML = `
-    <div class="brand">
-      <div class="logo">${LOGO}</div>
-      <div class="word">Moneta</div>
-    </div>
+  $("#bar").innerHTML = `
+    <div class="mark"><div class="logo">${LOGO}</div><b>Moneta</b></div>
     <div class="month-nav">
       <button class="btn ghost icon" data-act="prev" title="Previous month (Ctrl+←)">${icon("left")}</button>
       <div class="label" data-act="picker" title="Choose a month"><div class="m"></div><div class="y"></div></div>
       <button class="btn ghost icon" data-act="next" title="Next month (Ctrl+→)">${icon("right")}</button>
     </div>
-    <div class="top-right">
+    <div class="bar-end">
       <span class="saving" title="Saving"></span>
-      <button class="btn ghost sm" data-act="today">Today</button>
+      <button class="btn" data-act="today">Today</button>
       <button class="btn ghost icon" data-act="menu">${icon("dots")}</button>
     </div>`;
+  $("#hints").innerHTML = `<span></span><div><kbd>Ctrl</kbd><kbd>←</kbd><kbd>→</kbd>Month</div><div><kbd>Ctrl</kbd><kbd>N</kbd>New block</div><div><kbd>Enter</kbd>Next field</div>`;
   renderMonthLabel(0);
 }
 
@@ -138,7 +136,7 @@ function renderMonthLabel(dir) {
   const lab = $(".month-nav .label");
   const { y } = splitKey(S.key);
   $(".m", lab).textContent = monthName(S.key);
-  $(".y", lab).textContent = y + (S.key === TODAY ? " · CURRENT" : "");
+  $(".y", lab).textContent = y + (S.key === TODAY ? ", current" : "");
   $("[data-act=today]").classList.toggle("hidden", S.key === TODAY);
   if (dir) { lab.style.setProperty("--dir", dir); lab.classList.remove("swap"); void lab.offsetWidth; lab.classList.add("swap"); }
 }
@@ -152,6 +150,7 @@ function renderMain(animate = true) {
   const m = cur();
   main.classList.remove("enter");
   if (!m) {
+    $("#hints > span").textContent = "";
     const prev = previousWithData(S.key);
     main.innerHTML = `<div class="empty">
       <div class="logo big-logo">${LOGO}</div>
@@ -184,11 +183,12 @@ function renderHeadSub() {
   const el = $("#head-sub");
   if (!el) return;
   const m = cur(), mm = monthMath(m), n = m.blocks.length;
-  el.innerHTML = `${n} ${n === 1 ? "block" : "blocks"} · <b class="mono">R$ ${fmt(mm.out)}</b>${mm.pending ? ` · <span class="mono">R$ ${fmt(mm.pending)}</span> pending` : ""}`;
+  $("#hints > span").textContent = `${n} ${n === 1 ? "block" : "blocks"} in ${monthName(S.key)}`;
+  el.innerHTML = `${n} ${n === 1 ? "block" : "blocks"}, <b class="mono">R$ ${fmt(mm.out)}</b>${mm.pending ? `, <span class="mono">R$ ${fmt(mm.pending)}</span> pending` : ""}`;
 }
 
 function blockHTML(b, i) {
-  return `<section class="block${b.paid ? " paid" : ""}" data-bid="${b.id}" style="--i:${i}">
+  return `<section class="block panel${b.paid ? " paid" : ""}" data-bid="${b.id}" style="--i:${i}">
     <div class="b-head">
       <span class="grip" title="Drag">${icon("grip")}</span>
       <input class="bare b-name" data-f="name" value="${esc(b.name)}" placeholder="BLOCK NAME" spellcheck="false" maxlength="80">
@@ -276,7 +276,7 @@ function renderSummary(instant) {
   const pct = mm.income ? Math.min(1, mm.out / mm.income) : (mm.out ? 1 : 0);
   let sum = $("#sum");
   if (!$(".balance", sum)) {
-    sum.innerHTML = `<div class="balance">
+    sum.innerHTML = `<div class="balance cut">
         <div class="k">Left this month</div>
         <div class="v"><small>R$</small><span data-bal></span></div>
         <div class="bar"><i></i></div>
