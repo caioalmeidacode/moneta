@@ -19,6 +19,14 @@ const (
 	langEN      = 0x0409
 )
 
+const publisher = "carnaleffigy"
+
+var version = [4]uint16{33, 25, 12, 7}
+
+func versionText() string {
+	return fmt.Sprintf("%d.%d.%d.%d", version[0], version[1], version[2], version[3])
+}
+
 type res struct {
 	typ, id uint32
 	data    []byte
@@ -59,10 +67,10 @@ func versionBlock(key string, value []byte, valueLen uint16, typ uint16, childre
 	return out
 }
 
-func versionInfo(major, minor, patch uint16, strs [][2]string) []byte {
+func versionInfo(version [4]uint16, strs [][2]string) []byte {
 	var fixed bytes.Buffer
-	ms := uint32(major)<<16 | uint32(minor)
-	ls := uint32(patch) << 16
+	ms := uint32(version[0])<<16 | uint32(version[1])
+	ls := uint32(version[2])<<16 | uint32(version[3])
 	for _, v := range []uint32{0xFEEF04BD, 0x00010000, ms, ls, ms, ls, 0x3F, 0, 0x40004, 1, 0, 0, 0} {
 		le32(&fixed, v)
 	}
@@ -83,7 +91,7 @@ func versionInfo(major, minor, patch uint16, strs [][2]string) []byte {
 
 func iconResources(ico []byte) ([]res, error) {
 	if len(ico) < 6 || binary.LittleEndian.Uint16(ico[2:]) != 1 {
-		return nil, fmt.Errorf("arquivo .ico inválido")
+		return nil, fmt.Errorf("invalid .ico file")
 	}
 	n := int(binary.LittleEndian.Uint16(ico[4:]))
 	var out []res
@@ -106,7 +114,7 @@ func iconResources(ico []byte) ([]res, error) {
 
 const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="Moneta" version="1.0.0.0" processorArchitecture="*"/>
+  <assemblyIdentity type="win32" name="Moneta" version="33.25.12.7" processorArchitecture="*"/>
   <description>Moneta</description>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
@@ -130,15 +138,15 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	resources = append(resources, res{rtVersion, 1, versionInfo(1, 0, 0, [][2]string{
-		{"CompanyName", "Moneta"},
+	resources = append(resources, res{rtVersion, 1, versionInfo(version, [][2]string{
+		{"CompanyName", publisher},
 		{"FileDescription", "Moneta"},
-		{"FileVersion", "1.0.0"},
+		{"FileVersion", versionText()},
 		{"InternalName", "Moneta"},
-		{"LegalCopyright", "Moneta"},
+		{"LegalCopyright", publisher},
 		{"OriginalFilename", "Moneta.exe"},
 		{"ProductName", "Moneta"},
-		{"ProductVersion", "1.0.0"},
+		{"ProductVersion", versionText()},
 	})})
 	resources = append(resources, res{rtManifest, 1, []byte(manifest)})
 
@@ -264,5 +272,5 @@ func main() {
 	if err := os.WriteFile("cmd/moneta/rsrc_windows_amd64.syso", obj.Bytes(), 0o644); err != nil {
 		panic(err)
 	}
-	fmt.Printf("rsrc_windows_amd64.syso: %d bytes, %d recursos\n", obj.Len(), len(leaves))
+	fmt.Printf("rsrc_windows_amd64.syso: %d bytes, %d resources\n", obj.Len(), len(leaves))
 }
