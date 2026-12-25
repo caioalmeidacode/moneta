@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <title>Moneta</title>
@@ -11,13 +11,20 @@
 <link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="img/icon-48.png">
 <link rel="icon" type="image/png" sizes="256x256" href="img/icon-256.png">
-<link rel="preload" href="fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header id="top"></header>
-<main id="sheet"></main>
-<footer id="foot"></footer>
+<div class="grain"></div>
+<div id="app">
+  <header class="top" id="top"></header>
+  <div class="body">
+    <main class="main" id="main"></main>
+    <aside class="side" id="side"></aside>
+  </div>
+</div>
 <div class="toasts" id="toasts"></div>
 <script src="app.js"></script>
 </body>

@@ -69,7 +69,7 @@ func Open(root string) (*Store, error) {
 	case err != nil:
 		backup := s.path + ".corrupt-" + time.Now().Format("20060102-150405")
 		os.Rename(s.path, backup)
-		return nil, fmt.Errorf("data.json is invalid, moved to %s: %w", filepath.Base(backup), err)
+		return nil, fmt.Errorf("data.json inválido, movido para %s: %w", filepath.Base(backup), err)
 	}
 	if s.data.Months == nil {
 		s.data.Months = map[string]*Month{}
@@ -83,12 +83,12 @@ func currentMonthKey() string {
 }
 
 func starterMonth() *Month {
-	names := []string{"Internet", "University", "Jiu-Jitsu and Judo", "Nubank card", "Itaú card", "Extras"}
-	m := &Month{Incomes: []Entry{{ID: newID(), Label: "Salary", Value: 2400_00}}}
+	names := []string{"Internet", "Universidade", "Jiu-Jitsu e Judô", "Cartão Nubank", "Cartão Itaú", "Extras"}
+	m := &Month{Incomes: []Entry{{ID: newID(), Label: "Salário", Value: 2400_00}}}
 	for _, n := range names {
 		b := Block{ID: newID(), Name: n, Items: []Entry{}}
 		if n == "Extras" {
-			b.Note = "Phone installments · 2/18"
+			b.Note = "Parcelas do celular · 2/18"
 		}
 		m.Blocks = append(m.Blocks, b)
 	}
@@ -103,7 +103,7 @@ func (s *Store) Snapshot() ([]byte, error) {
 
 func (s *Store) PutMonth(key string, m Month) error {
 	if !monthKey.MatchString(key) {
-		return errors.New("invalid month")
+		return errors.New("mês inválido")
 	}
 	if err := sanitizeMonth(&m); err != nil {
 		return err
@@ -138,7 +138,7 @@ func (s *Store) Flush() {
 
 func sanitizeMonth(m *Month) error {
 	if len(m.Incomes) > maxEntries || len(m.Blocks) > maxEntries {
-		return errors.New("too many entries")
+		return errors.New("itens demais")
 	}
 	if m.Incomes == nil {
 		m.Incomes = []Entry{}
@@ -154,7 +154,7 @@ func sanitizeMonth(m *Month) error {
 	for i := range m.Blocks {
 		b := &m.Blocks[i]
 		if len(b.Items) > maxEntries {
-			return errors.New("too many entries")
+			return errors.New("itens demais")
 		}
 		if b.ID == "" {
 			b.ID = newID()
@@ -162,7 +162,7 @@ func sanitizeMonth(m *Month) error {
 		b.Name = clip(b.Name, maxNameLen)
 		b.Note = clip(b.Note, maxNoteLen)
 		if !validCents(b.Total) {
-			return errors.New("invalid amount")
+			return errors.New("valor inválido")
 		}
 		if b.Items == nil {
 			b.Items = []Entry{}
@@ -182,7 +182,7 @@ func sanitizeEntry(e *Entry) error {
 	}
 	e.Label = clip(e.Label, maxNameLen)
 	if !validCents(e.Value) {
-		return errors.New("invalid amount")
+		return errors.New("valor inválido")
 	}
 	return nil
 }

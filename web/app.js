@@ -11,7 +11,7 @@ async function api(method, path, body) {
   const r = await fetch(path, opt);
   let data = null;
   try { data = await r.json(); } catch { }
-  if (!r.ok) throw new Error((data && data.error) || `Error ${r.status}`);
+  if (!r.ok) throw new Error((data && data.error) || `Erro ${r.status}`);
   return data;
 }
 
@@ -22,49 +22,45 @@ const uid = () => [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toSt
 const clone = v => JSON.parse(JSON.stringify(v));
 
 const ICON = {
+  plus: '<path d="M12 5v14M5 12h14"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
-  check: '<path d="m4 12.5 5.5 5.5L20 5"/>',
   dots: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   grip: '<circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9"/>',
+  layers: '<path d="m12.83 2.18 8.58 3.9a1 1 0 0 1 0 1.83l-8.58 3.9a2 2 0 0 1-1.66 0L2.6 7.91a1 1 0 0 1 0-1.83l8.58-3.9a2 2 0 0 1 1.66 0Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const LOGO = '<svg viewBox="0 0 18 18"><g class="coin"><g transform="translate(8.1 9) rotate(-16)"><path d="M0 -6.4 L1.7 -6.4 A3.7 6.4 0 0 1 1.7 6.4 L0 6.4 Z" fill="#8c8c8c"/><path d="M0 -5.77H3.31M0 -3.99H4.59M0 -1.42H5.31M0 1.42H5.31M0 3.99H4.59M0 5.77H3.31" stroke="#000" stroke-opacity=".45" stroke-width=".35"/><ellipse rx="3.7" ry="6.4" fill="#fff"/><ellipse rx="2.96" ry="5.12" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".5"/></g></g></svg>';
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const MONTHS_SHORT = MONTHS.map(n => n.slice(0, 3));
+const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const keyOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const splitKey = k => { const [y, m] = k.split("-").map(Number); return { y, m }; };
 const shiftKey = (k, n) => { const { y, m } = splitKey(k); return keyOf(new Date(y, m - 1 + n, 1)); };
 const monthName = k => MONTHS[splitKey(k).m - 1];
 const TODAY = keyOf(new Date());
 
-const NUM = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NUM = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = c => NUM.format((c || 0) / 100);
 const fmtSigned = c => (c < 0 ? "−" : "") + fmt(Math.abs(c));
-const fmtShort = c => {
-  const v = Math.abs(c) / 100, sign = c < 0 ? "−" : "";
-  return sign + (v >= 10000 ? (v / 1000).toFixed(1) + "k" : Math.round(v).toLocaleString("en-US"));
-};
 
 function parseMoney(raw) {
   let s = String(raw ?? "").replace(/R\$|\s/gi, "");
   if (!s) return 0;
-  const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
-  if (last >= 0) {
-    const mark = s[last], decimals = s.length - last - 1;
-    const mixed = s.includes(",") && s.includes(".");
-    const isDecimal = s.split(mark).length === 2 && (mixed || decimals !== 3);
-    const digits = t => t.replace(/[.,]/g, "");
-    s = isDecimal ? digits(s.slice(0, last)) + "." + s.slice(last + 1) : digits(s);
-  }
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/\.\d{3}(\.|$)/.test(s) && !/\.\d{1,2}$/.test(s)) s = s.replace(/\./g, "");
   if (!/^\d*\.?\d*$/.test(s) || s === ".") return null;
   const v = Math.round(parseFloat(s) * 100);
   return Number.isFinite(v) && v >= 0 && v <= 100000000000 ? v : null;
 }
 
-const S = { months: {}, key: TODAY, dataDir: "", pending: new Set(), saveTimer: 0, shownBalance: null, drag: null, toggled: new Map() };
+const S = { months: {}, key: TODAY, dataDir: "", pending: new Set(), saveTimer: 0, shownBalance: null, drag: null };
 
 const cur = () => S.months[S.key];
 const findBlock = id => cur().blocks.find(b => b.id === id);
@@ -102,7 +98,7 @@ async function flush() {
     await Promise.all(keys.map(k => api("PUT", `/api/months/${k}`, S.months[k] || { incomes: [], blocks: [] })));
   } catch (e) {
     keys.forEach(k => S.pending.add(k));
-    toast("Could not save: " + e.message, "error");
+    toast("Não foi possível salvar: " + e.message, "error");
   }
   if (!S.pending.size) $(".saving")?.classList.remove("on");
 }
@@ -113,104 +109,107 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
-const isOpen = b => S.toggled.get(b.id) ?? b.items.length > 0;
-
 function renderTop() {
   $("#top").innerHTML = `
-    <div class="mark">${LOGO}<span>Moneta</span></div>
-    <div class="year">
-      <button data-act="year" data-n="-1" title="Previous year">${icon("left")}</button>
-      <b></b>
-      <button data-act="year" data-n="1" title="Next year">${icon("right")}</button>
+    <div class="brand">
+      <div class="logo">${LOGO}</div>
+      <div class="word">Moneta</div>
     </div>
-    <nav class="tabs" id="tabs"></nav>
+    <div class="month-nav">
+      <button class="btn ghost icon" data-act="prev" title="Mês anterior (Ctrl+←)">${icon("left")}</button>
+      <div class="label" data-act="picker" title="Escolher mês"><div class="m"></div><div class="y"></div></div>
+      <button class="btn ghost icon" data-act="next" title="Próximo mês (Ctrl+→)">${icon("right")}</button>
+    </div>
     <div class="top-right">
-      <span class="saving" title="Saving"></span>
-      <button class="tool" data-act="today" title="Go to the current month">Today</button>
-      <button class="tool" data-act="menu" title="More">${icon("dots")}</button>
+      <span class="saving" title="Salvando"></span>
+      <button class="btn ghost sm" data-act="today">Hoje</button>
+      <button class="btn ghost icon" data-act="menu">${icon("dots")}</button>
     </div>`;
-  renderTabs();
+  renderMonthLabel(0);
 }
 
-function renderTabs() {
+function renderMonthLabel(dir) {
+  const lab = $(".month-nav .label");
   const { y } = splitKey(S.key);
-  $(".year b").textContent = y;
+  $(".m", lab).textContent = monthName(S.key);
+  $(".y", lab).textContent = y + (S.key === TODAY ? " · ATUAL" : "");
   $("[data-act=today]").classList.toggle("hidden", S.key === TODAY);
-  $("#tabs").innerHTML = MONTHS_SHORT.map((n, i) => {
-    const k = `${y}-${String(i + 1).padStart(2, "0")}`;
-    const m = S.months[k], mm = monthMath(m);
-    const used = m && (m.blocks.length || m.incomes.length);
-    const cls = ["tab", k === S.key && "on", k === TODAY && "now", !used && "blank", mm.balance < 0 && "short"].filter(Boolean).join(" ");
-    const title = used ? `${MONTHS[i]} ${y}\nIn: R$ ${fmt(mm.income)}\nOut: R$ ${fmt(mm.out)}\nLeft: R$ ${fmtSigned(mm.balance)}` : `${MONTHS[i]} ${y}: nothing written`;
-    return `<button class="${cls}" data-act="goto" data-key="${k}" title="${title}"><span>${n}</span><small>${used ? fmtShort(mm.balance) : "·"}</small></button>`;
-  }).join("");
+  if (dir) { lab.style.setProperty("--dir", dir); lab.classList.remove("swap"); void lab.offsetWidth; lab.classList.add("swap"); }
 }
 
 function previousWithData(key) {
   return Object.keys(S.months).filter(k => k < key && S.months[k] && (S.months[k].blocks.length || S.months[k].incomes.length)).sort().pop();
 }
 
-function renderSheet() {
-  const box = $("#sheet"), m = cur(), top = box.scrollTop;
+function renderMain(animate = true) {
+  const main = $("#main");
+  const m = cur();
+  main.classList.remove("enter");
   if (!m) {
     const prev = previousWithData(S.key);
-    box.innerHTML = `<div class="blank-page">
-      <h2>${monthName(S.key)} is still blank</h2>
-      <p>${prev ? `Carry over the accounts of ${monthName(prev)} ${splitKey(prev).y}, or start with an empty page.` : "Write the first account of this month."}</p>
+    main.innerHTML = `<div class="empty">
+      <div class="logo big-logo">${LOGO}</div>
+      <h3>${monthName(S.key)} ainda está vazio</h3>
+      <p>${prev ? `Copie os blocos de ${monthName(prev)} ${splitKey(prev).y} para começar com a mesma estrutura, ou comece do zero.` : "Crie o primeiro bloco de gastos deste mês."}</p>
       <div class="row">
-        ${prev ? `<button class="btn primary" data-act="copy-full" data-from="${prev}">Carry over ${monthName(prev)}</button>
-        <button class="btn" data-act="copy-names" data-from="${prev}">Names only</button>` : ""}
-        <button class="btn ${prev ? "" : "primary"}" data-act="start-empty">Empty page</button>
+        ${prev ? `<button class="btn primary" data-act="copy-full" data-from="${prev}">${icon("copy")}Copiar de ${monthName(prev)}</button>
+        <button class="btn" data-act="copy-names" data-from="${prev}">${icon("layers")}Só os nomes</button>` : ""}
+        <button class="btn ${prev ? "ghost" : "primary"}" data-act="start-empty">${icon("plus")}Começar vazio</button>
       </div>
     </div>`;
-    return;
+  } else {
+    main.innerHTML = `
+      <div class="page-head">
+        <div><h1>Gastos</h1><div class="sub" id="head-sub"></div></div>
+        <button class="btn primary" data-act="new-block">${icon("plus")}Novo bloco</button>
+      </div>
+      <div class="blocks" id="blocks">
+        ${m.blocks.map((b, i) => blockHTML(b, i)).join("")}
+        <button class="new-block" data-act="new-block" style="--i:${m.blocks.length}"><div><div class="plus">${icon("plus")}</div>Novo bloco</div></button>
+      </div>`;
+    if (!animate) $("#blocks").classList.add("noanim");
+    $$(".block", main).forEach(refreshBlock);
+    renderHeadSub();
   }
-  box.innerHTML = `
-    <div class="line head"><span></span><span>Paid</span><span>Account</span><span>Note</span><span class="n">Detail</span><span class="n">In</span><span class="n">Out</span><span class="n">Left</span><span></span></div>
-    <div id="incomes">${m.incomes.map(incomeHTML).join("")}
-      <div class="line add" data-kind="income"><span></span><span class="plus">+</span><input class="cell name" data-add="inc-label" placeholder="Income" spellcheck="false" maxlength="80"><span></span><span></span><input class="cell n" data-add="inc-value" data-money inputmode="decimal" placeholder="0.00"><span></span><span></span><span></span></div>
-    </div>
-    <div class="fold"></div>
-    <div id="blocks">${m.blocks.map(blockHTML).join("")}</div>
-    <div class="line add" data-kind="block"><span></span><span class="plus">+</span><input class="cell name" data-add="block" placeholder="New account" spellcheck="false" maxlength="80"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="rest-of-page"></div>`;
-  $$(".block", box).forEach(refreshBlock);
-  box.scrollTop = top;
-  refreshRunning();
+  if (animate) { void main.offsetWidth; main.classList.add("enter"); }
 }
 
-function incomeHTML(e) {
-  return `<div class="line income" data-inc="${e.id}"><span></span><span></span>
-    <input class="cell name" data-f="inc-label" value="${esc(e.label)}" placeholder="no description" spellcheck="false" maxlength="80"><span></span><span></span>
-    <input class="cell n" data-f="inc-value" data-money inputmode="decimal" value="${fmt(e.value)}"><span></span><span class="n run"></span>
-    <button class="x" data-act="del-inc" title="Remove">${icon("x")}</button></div>`;
+function renderHeadSub() {
+  const el = $("#head-sub");
+  if (!el) return;
+  const m = cur(), mm = monthMath(m), n = m.blocks.length;
+  el.innerHTML = `${n} ${n === 1 ? "bloco" : "blocos"} · <b class="mono">R$ ${fmt(mm.out)}</b>${mm.pending ? ` · <span class="mono">R$ ${fmt(mm.pending)}</span> pendente` : ""}`;
 }
 
-function blockHTML(b) {
-  return `<section class="block${b.paid ? " paid" : ""}${isOpen(b) ? " open" : ""}" data-bid="${b.id}">
-    <div class="line account">
-      <span class="grip" title="Drag to reorder">${icon("grip")}</span>
-      <button class="check" data-act="paid" role="checkbox" aria-checked="${b.paid}" title="Paid">${icon("check")}</button>
-      <span class="name-cell"><input class="cell name" data-f="name" value="${esc(b.name)}" placeholder="account" spellcheck="false" maxlength="80"><button class="unfold" data-act="unfold" title="Show or hide the detail">${icon("right")}</button></span>
-      <input class="cell note" data-f="note" value="${esc(b.note)}" spellcheck="false" maxlength="400">
-      <button class="n detail" data-act="unfold" title="Show or hide the detail"></button><span></span>
-      <input class="cell n" data-f="total" data-money inputmode="decimal" value="${b.total ? fmt(b.total) : ""}" placeholder="0.00">
-      <span class="n run"></span>
-      <button class="x more" data-act="block-menu" title="More">${icon("dots")}</button>
+function blockHTML(b, i) {
+  return `<section class="block${b.paid ? " paid" : ""}" data-bid="${b.id}" style="--i:${i}">
+    <div class="b-head">
+      <span class="grip" title="Arrastar">${icon("grip")}</span>
+      <input class="bare b-name" data-f="name" value="${esc(b.name)}" placeholder="NOME DO BLOCO" spellcheck="false" maxlength="80">
+      <button class="paid-chip${b.paid ? " on" : ""}" data-act="paid"><i></i>${b.paid ? "PAGO" : "PENDENTE"}</button>
+      <button class="btn ghost sm icon" data-act="block-menu">${icon("dots")}</button>
     </div>
+    <input class="bare b-note" data-f="note" value="${esc(b.note)}" placeholder="observação" spellcheck="false" maxlength="400">
+    <div class="b-total-row"><span class="cur">R$</span><input class="bare b-total" data-f="total" data-money inputmode="decimal" value="${b.total ? fmt(b.total) : ""}" placeholder="0,00"></div>
     <div class="items">
       ${b.items.map(itemHTML).join("")}
-      <div class="line item rest" data-rest></div>
-      <div class="line item add" data-kind="item"><span></span><span class="plus">+</span><input class="cell name" data-add="label" placeholder="what it was" spellcheck="false" maxlength="80"><span></span><input class="cell n" data-add="value" data-money inputmode="decimal" placeholder="0.00"><span></span><span></span><span></span><span></span></div>
+      <div class="item rest" data-rest></div>
+      <div class="item add">
+        <input class="bare iv" data-add="value" data-money inputmode="decimal" placeholder="+ valor">
+        <input class="bare il" data-add="label" placeholder="o que foi?" spellcheck="false" maxlength="80">
+        <span class="plus">${icon("plus")}</span>
+      </div>
     </div>
+    <div class="b-foot"><span class="pct"></span><div class="bar"><i></i></div></div>
   </section>`;
 }
 
 function itemHTML(e) {
-  return `<div class="line item" data-iid="${e.id}"><span></span><span></span>
-    <input class="cell name" data-f="ilabel" value="${esc(e.label)}" placeholder="no description" spellcheck="false" maxlength="80"><span></span>
-    <input class="cell n" data-f="ivalue" data-money inputmode="decimal" value="${fmt(e.value)}"><span></span><span></span><span></span>
-    <button class="x" data-act="del-item" title="Remove">${icon("x")}</button></div>`;
+  return `<div class="item" data-iid="${e.id}">
+    <input class="bare iv" data-f="ivalue" data-money inputmode="decimal" value="${fmt(e.value)}">
+    <input class="bare il" data-f="ilabel" value="${esc(e.label)}" placeholder="sem descrição" spellcheck="false" maxlength="80">
+    <button class="x" data-act="del-item" title="Remover">${icon("x")}</button>
+  </div>`;
 }
 
 function refreshBlock(card) {
@@ -218,53 +217,89 @@ function refreshBlock(card) {
   if (!b) return;
   const bm = blockMath(b);
   const rest = $("[data-rest]", card);
-  $("[data-f=total]", card).placeholder = bm.auto && bm.itemized ? fmt(bm.itemized) : "0.00";
-  $(".detail", card).textContent = b.items.length ? fmt(bm.itemized) : "";
-  const over = bm.rest < 0 && !bm.auto;
-  const show = b.items.length && (bm.rest > 0 || over);
-  rest.className = `line item rest${over ? " over" : ""}${show ? "" : " hidden"}`;
-  rest.innerHTML = show ? `<span></span><span></span><span class="name">${over ? "above the amount" : "not detailed"}</span><span></span><span class="n">${over ? "+" : ""}${fmt(Math.abs(bm.rest))}</span><span></span><span></span><span></span><span></span>` : "";
+  const totalInput = $("[data-f=total]", card);
+  totalInput.placeholder = bm.auto && bm.itemized ? fmt(bm.itemized) : "0,00";
+  if (bm.rest > 0 && b.items.length) {
+    rest.className = "item rest";
+    rest.innerHTML = `<span class="iv mono">${fmt(bm.rest)}</span><span class="il">variados</span><span></span>`;
+  } else if (bm.rest < 0 && !bm.auto) {
+    rest.className = "item rest over";
+    rest.innerHTML = `<span class="iv mono">+${fmt(-bm.rest)}</span><span class="il">acima do total</span><span></span>`;
+  } else {
+    rest.className = "item rest hidden";
+    rest.innerHTML = "";
+  }
+  const ratio = bm.total ? Math.min(1, bm.itemized / bm.total) : 0;
+  $(".b-foot .bar i", card).style.setProperty("--v", ratio);
+  $(".b-foot .pct", card).textContent = !b.items.length ? "nada detalhado" : bm.auto ? "total = soma dos itens" : `${Math.round(ratio * 100)}% detalhado`;
 }
 
-function refreshRunning() {
+function renderSide() {
+  $("#side").innerHTML = `
+    <div id="sum"></div>
+    <div>
+      <div class="sec-label">Rendimentos <span class="mono" id="inc-total"></span></div>
+      <div class="items incomes" id="incomes"></div>
+    </div>
+    <div>
+      <div class="sec-label">Últimos meses</div>
+      <div class="history" id="history"></div>
+      <div class="hlegend"><span><i class="in"></i>Rendimentos</span><span><i class="out"></i>Gastos</span></div>
+    </div>`;
+  renderIncomes();
+  renderSummary(true);
+  renderHistory();
+}
+
+function renderIncomes() {
   const m = cur();
-  if (!m) return;
-  let left = 0;
-  for (const e of m.incomes) {
-    left += e.value;
-    const el = $(`[data-inc="${e.id}"] .run`);
-    if (el) el.textContent = fmtSigned(left);
-  }
-  for (const b of m.blocks) {
-    left -= blockMath(b).total;
-    const el = $(`.block[data-bid="${b.id}"] .run`);
-    if (!el) continue;
-    el.innerHTML = `<i>${fmtSigned(left)}</i>`;
-    el.classList.toggle("below", left < 0);
-  }
+  const box = $("#incomes");
+  box.innerHTML = (m ? m.incomes : []).map(e => `<div class="item" data-inc="${e.id}">
+      <input class="bare il" data-f="inc-label" value="${esc(e.label)}" placeholder="sem descrição" spellcheck="false" maxlength="80">
+      <input class="bare iv" data-f="inc-value" data-money inputmode="decimal" value="${fmt(e.value)}">
+      <button class="x" data-act="del-inc" title="Remover">${icon("x")}</button>
+    </div>`).join("") + `<div class="item add">
+      <input class="bare il" data-add="inc-label" placeholder="+ rendimento" spellcheck="false" maxlength="80">
+      <input class="bare iv" data-add="inc-value" data-money inputmode="decimal" placeholder="0,00">
+      <span class="plus">${icon("plus")}</span>
+    </div>`;
 }
 
-function renderFoot() {
+function renderSummary(instant) {
   const mm = monthMath(cur());
-  const foot = $("#foot");
-  if (!foot.firstElementChild) {
-    foot.innerHTML = `<div class="line total"><span></span><span></span>
-      <span class="sums"><span>Paid <b data-k="paid"></b></span><span>Still to pay <b data-k="pending"></b></span><span data-pct></span><span>in R$</span></span>
-      <span class="n" data-k="income"></span><span class="n" data-k="out"></span><span class="n left"><span data-bal></span></span><span></span></div>`;
+  const pct = mm.income ? Math.min(1, mm.out / mm.income) : (mm.out ? 1 : 0);
+  let sum = $("#sum");
+  if (!$(".balance", sum)) {
+    sum.innerHTML = `<div class="balance">
+        <div class="k">Sobra do mês</div>
+        <div class="v"><small>R$</small><span data-bal></span></div>
+        <div class="bar"><i></i></div>
+        <div class="meta"><span data-pct></span><span data-of></span></div>
+      </div>
+      <div class="kv" style="margin-top:14px">
+        <div class="r"><span>Rendimentos</span><span data-k="income"></span></div>
+        <div class="r"><span>Gastos</span><span data-k="out"></span></div>
+        <div class="r"><span>Já pago</span><span data-k="paid"></span></div>
+        <div class="r strong"><span>Pendente</span><span data-k="pending"></span></div>
+      </div>`;
   }
-  for (const k of ["income", "out", "paid", "pending"]) $(`[data-k=${k}]`, foot).textContent = fmt(mm[k]);
-  $("[data-pct]", foot).innerHTML = mm.income ? `Committed <b>${Math.round((mm.out / mm.income) * 100)}%</b>` : "";
-  foot.classList.toggle("below", mm.balance < 0);
-  tweenBalance(mm.balance);
+  $(".balance", sum).classList.toggle("neg", mm.balance < 0);
+  $(".balance .bar i", sum).style.setProperty("--v", pct);
+  $("[data-pct]", sum).textContent = mm.income ? `${Math.round((mm.out / mm.income) * 100)}% comprometido` : "sem rendimentos";
+  $("[data-of]", sum).textContent = `de ${fmt(mm.income)}`;
+  for (const k of ["income", "out", "paid", "pending"]) $(`[data-k=${k}]`, sum).textContent = fmt(mm[k]);
+  $("#inc-total").textContent = fmt(mm.income);
+  tweenBalance(mm.balance, instant);
+  renderHeadSub();
 }
 
 let tweenRaf = 0;
-function tweenBalance(to) {
+function tweenBalance(to, instant) {
   const el = $("[data-bal]");
   const from = S.shownBalance ?? to;
   cancelAnimationFrame(tweenRaf);
-  if (from === to) { S.shownBalance = to; el.textContent = fmtSigned(to); return; }
-  const t0 = performance.now(), dur = 320;
+  if (instant || from === to) { S.shownBalance = to; el.textContent = fmtSigned(to); return; }
+  const t0 = performance.now(), dur = 420;
   const step = now => {
     const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     S.shownBalance = Math.round(from + (to - from) * e);
@@ -274,24 +309,30 @@ function tweenBalance(to) {
   tweenRaf = requestAnimationFrame(step);
 }
 
-function renderAll() {
-  renderTabs();
-  renderSheet();
-  renderFoot();
+function renderHistory() {
+  const keys = [];
+  for (let i = 5; i >= 0; i--) keys.push(shiftKey(S.key, -i));
+  const data = keys.map(k => ({ k, ...monthMath(S.months[k]) }));
+  const max = Math.max(1, ...data.map(d => Math.max(d.income, d.out)));
+  $("#history").innerHTML = data.map((d, i) => `<button class="hcol${d.k === S.key ? " cur" : ""}${!d.income && !d.out ? " none" : ""}" data-act="goto" data-key="${d.k}" title="${monthName(d.k)} ${splitKey(d.k).y}\nRendimentos: R$ ${fmt(d.income)}\nGastos: R$ ${fmt(d.out)}\nSobra: R$ ${fmtSigned(d.balance)}">
+      <div class="bars"><i class="in" style="height:${(d.income / max) * 100}%;--i:${i}"></i><i class="out" style="height:${(d.out / max) * 100}%;--i:${i}"></i></div>
+      <div class="ml">${MONTHS_SHORT[splitKey(d.k).m - 1]}</div>
+    </button>`).join("");
 }
 
 function refreshTotals() {
-  refreshRunning();
-  renderFoot();
-  renderTabs();
+  renderSummary();
+  renderHistory();
 }
 
 function goMonth(key) {
   if (key === S.key) return;
+  const dir = key > S.key ? 1 : -1;
   S.key = key;
   S.shownBalance = null;
-  $("#sheet").scrollTop = 0;
-  renderAll();
+  renderMonthLabel(dir);
+  renderMain();
+  renderSide();
 }
 
 function ensureMonth() {
@@ -311,20 +352,29 @@ function copyMonth(from, withValues) {
   };
   S.months[S.key] = m;
   markDirty();
-  renderAll();
-  toast(`${m.blocks.length} accounts carried over from ${monthName(from)}`);
+  renderMain();
+  renderSide();
+  toast(`${m.blocks.length} blocos copiados de ${monthName(from)}`);
 }
 
-function newBlock(name) {
-  if (!cur()) { ensureMonth(); renderAll(); }
-  if (!name) { const add = $("[data-add=block]"); add.scrollIntoView({ block: "nearest" }); add.focus(); return; }
-  const b = { id: uid(), name, note: "", total: 0, paid: false, items: [] };
-  cur().blocks.push(b);
+function newBlock() {
+  const m = ensureMonth();
+  const b = { id: uid(), name: "", note: "", total: 0, paid: false, items: [] };
+  m.blocks.push(b);
   markDirty();
-  renderAll();
-  const line = $(`.block[data-bid="${b.id}"]`);
-  $("[data-add=block]").scrollIntoView({ block: "nearest" });
-  $("[data-f=total]", line).focus();
+  if (!$("#blocks")) { renderMain(); renderSide(); }
+  else {
+    $$("#blocks .block").forEach(el => el.classList.add("noanim"));
+    const tmp = document.createElement("div");
+    tmp.innerHTML = blockHTML(b, 0);
+    const card = tmp.firstElementChild;
+    $("#blocks .new-block").before(card);
+    refreshBlock(card);
+    renderHeadSub();
+  }
+  const card = $(`.block[data-bid="${b.id}"]`);
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("[data-f=name]", card).focus();
 }
 
 function removeBlock(id) {
@@ -334,13 +384,16 @@ function removeBlock(id) {
   const [b] = m.blocks.splice(idx, 1);
   const key = S.key;
   markDirty();
-  renderAll();
-  toast(`"${b.name || "Unnamed account"}" removed`, "", {
-    label: "Undo", run: () => {
+  const card = $(`.block[data-bid="${id}"]`);
+  card.classList.add("removing");
+  setTimeout(() => { card.remove(); renderHeadSub(); }, 260);
+  refreshTotals();
+  toast(`Bloco "${b.name || "sem nome"}" removido`, "", {
+    label: "Desfazer", run: () => {
       if (!S.months[key]) S.months[key] = { incomes: [], blocks: [] };
       S.months[key].blocks.splice(Math.min(idx, S.months[key].blocks.length), 0, b);
-      markDirty(); S.pending.add(key);
-      if (S.key === key) renderAll(); else renderTabs();
+      S.pending.add(key); markDirty();
+      if (S.key === key) { renderMain(false); refreshTotals(); }
     },
   });
 }
@@ -349,48 +402,41 @@ function duplicateBlock(id) {
   const m = cur();
   const idx = m.blocks.findIndex(b => b.id === id);
   const b = clone(m.blocks[idx]);
-  b.id = uid(); b.paid = false; b.name = b.name ? `${b.name} (copy)` : "";
+  b.id = uid(); b.paid = false; b.name = b.name ? `${b.name} (cópia)` : "";
   b.items.forEach(e => e.id = uid());
   m.blocks.splice(idx + 1, 0, b);
   markDirty();
-  renderAll();
+  renderMain(false);
+  refreshTotals();
 }
 
 function addEntry(row) {
-  const isIncome = row.dataset.kind === "income";
+  const isIncome = !!row.closest("#incomes");
   const vIn = $(isIncome ? "[data-add=inc-value]" : "[data-add=value]", row);
   const lIn = $(isIncome ? "[data-add=inc-label]" : "[data-add=label]", row);
   const value = parseMoney(vIn.value);
   if (value === null || value === 0) { vIn.focus(); shake(vIn); return; }
   const entry = { id: uid(), label: lIn.value.trim(), value };
   if (isIncome) {
-    cur().incomes.push(entry);
-    row.insertAdjacentHTML("beforebegin", incomeHTML(entry));
-  } else {
-    const card = row.closest(".block"), b = findBlock(card.dataset.bid);
-    b.items.push(entry);
-    S.toggled.set(b.id, true);
-    $("[data-rest]", card).insertAdjacentHTML("beforebegin", itemHTML(entry));
-    refreshBlock(card);
+    ensureMonth().incomes.push(entry);
+    markDirty();
+    renderIncomes();
+    if (!$("#blocks")) renderMain(false);
+    refreshTotals();
+    $("#incomes [data-add=inc-label]").focus();
+    return;
   }
-  markDirty();
-  vIn.value = ""; lIn.value = "";
-  refreshTotals();
-  lIn.focus();
-}
-
-function toggleBlock(card, on) {
+  const card = row.closest(".block");
   const b = findBlock(card.dataset.bid);
-  const open = on ?? !card.classList.contains("open");
-  S.toggled.set(b.id, open);
-  card.classList.toggle("open", open);
-  if (open && !b.items.length) $("[data-add=label]", card).focus();
-}
-
-function moveDown(input) {
-  const same = $$(`#sheet [data-f="${input.dataset.f}"]`);
-  const next = same[same.indexOf(input) + 1];
-  if (next) { next.focus(); next.select(); } else input.blur();
+  b.items.push(entry);
+  markDirty();
+  const tmp = document.createElement("div");
+  tmp.innerHTML = itemHTML(entry);
+  $("[data-rest]", card).before(tmp.firstElementChild);
+  vIn.value = ""; lIn.value = "";
+  refreshBlock(card);
+  refreshTotals();
+  vIn.focus();
 }
 
 function shake(el) {
@@ -427,39 +473,44 @@ document.addEventListener("input", e => {
 document.addEventListener("focusout", e => {
   const t = e.target;
   if (t.dataset.money === undefined || t.dataset.add) return;
-  if (t.dataset.f === "total") { const v = parseMoney(t.value); t.value = v ? fmt(v) : ""; return; }
-  const row = t.closest(".line");
+  const v = parseMoney(t.value);
+  if (t.dataset.f === "total") { t.value = v ? fmt(v) : ""; return; }
+  const row = t.closest(".item");
   if (!row) return;
   const card = t.closest(".block");
-  const list = card ? findBlock(card.dataset.bid)?.items : cur()?.incomes;
-  const entry = list?.find(x => x.id === (row.dataset.iid || row.dataset.inc));
+  const list = card ? findBlock(card.dataset.bid).items : cur().incomes;
+  const entry = list.find(x => x.id === (row.dataset.iid || row.dataset.inc));
   if (entry) t.value = fmt(entry.value);
 });
 
 document.addEventListener("keydown", e => {
-  const t = e.target, mod = e.ctrlKey || e.metaKey;
+  const t = e.target;
   if (e.key === "Escape") {
     if (openMenuEl) { closeMenu(); return; }
     if ($(".overlay")) { closeModal(); return; }
     if (t.matches("input")) t.blur();
     return;
   }
-  if (e.key === "F5" || (mod && e.key.toLowerCase() === "r")) { e.preventDefault(); return; }
-  if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); newBlock(); return; }
   if (t.matches("input")) {
     if (e.key !== "Enter") return;
     e.preventDefault();
     const add = t.dataset.add;
-    if (!add) { moveDown(t); return; }
-    if (add === "block") { const name = t.value.trim(); if (name) newBlock(name); return; }
-    const row = t.closest(".line.add");
-    const value = $("[data-add$=value]", row);
-    if (add.endsWith("label") && !parseMoney(value.value)) { value.focus(); return; }
-    addEntry(row);
+    if (add) {
+      const row = t.closest(".item.add");
+      const val = parseMoney($("[data-add$=value]", row).value);
+      const label = $("[data-add$=label]", row).value.trim();
+      if (add === "value" && !label && val) { $("[data-add=label]", row).focus(); return; }
+      if (add === "inc-label" && !val) { $("[data-add=inc-value]", row).focus(); return; }
+      addEntry(row);
+      return;
+    }
+    t.blur();
     return;
   }
-  if (mod && e.key === "ArrowLeft") { e.preventDefault(); goMonth(shiftKey(S.key, -1)); }
-  if (mod && e.key === "ArrowRight") { e.preventDefault(); goMonth(shiftKey(S.key, 1)); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "ArrowLeft") { e.preventDefault(); goMonth(shiftKey(S.key, -1)); }
+  if ((e.ctrlKey || e.metaKey) && e.key === "ArrowRight") { e.preventDefault(); goMonth(shiftKey(S.key, 1)); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); newBlock(); }
+  if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) e.preventDefault();
 });
 
 document.addEventListener("click", e => {
@@ -468,30 +519,33 @@ document.addEventListener("click", e => {
   const act = a.dataset.act;
   const card = a.closest(".block");
   switch (act) {
+    case "prev": goMonth(shiftKey(S.key, -1)); break;
+    case "next": goMonth(shiftKey(S.key, 1)); break;
     case "today": goMonth(TODAY); break;
     case "goto": goMonth(a.dataset.key); break;
-    case "year": goMonth(shiftKey(S.key, 12 * a.dataset.n)); break;
+    case "picker": openPicker(); break;
     case "menu": openMenu(a, topMenuItems()); break;
-    case "start-empty": newBlock(); break;
+    case "new-block": newBlock(); break;
+    case "start-empty": ensureMonth(); renderMain(); renderSide(); newBlock(); break;
     case "copy-full": copyMonth(a.dataset.from, true); break;
     case "copy-names": copyMonth(a.dataset.from, false); break;
-    case "unfold": toggleBlock(card); break;
     case "paid": {
       const b = findBlock(card.dataset.bid);
       b.paid = !b.paid;
-      a.setAttribute("aria-checked", b.paid);
+      a.classList.toggle("on", b.paid);
+      a.innerHTML = `<i></i>${b.paid ? "PAGO" : "PENDENTE"}`;
+      a.classList.remove("pop"); void a.offsetWidth; a.classList.add("pop");
       card.classList.toggle("paid", b.paid);
-      markDirty(); renderFoot();
+      markDirty(); refreshTotals();
       break;
     }
     case "block-menu": {
       const id = card.dataset.bid;
       openMenu(a, [
-        { label: "Add detail", run: () => { toggleBlock(card, true); $("[data-add=label]", card).focus(); } },
-        { label: "Duplicate", run: () => duplicateBlock(id) },
-        { label: "Clear detail", run: () => { findBlock(id).items = []; markDirty(); renderAll(); } },
+        { icon: "copy", label: "Duplicar", run: () => duplicateBlock(id) },
+        { icon: "eraser", label: "Limpar itens", run: () => { const b = findBlock(id); b.items = []; markDirty(); renderMain(false); refreshTotals(); } },
         "-",
-        { label: "Remove account", danger: true, run: () => removeBlock(id) },
+        { icon: "trash", label: "Remover bloco", danger: true, run: () => removeBlock(id) },
       ]);
       break;
     }
@@ -504,7 +558,7 @@ document.addEventListener("click", e => {
       break;
     }
     case "del-inc": {
-      const row = a.closest(".income");
+      const row = a.closest(".item");
       cur().incomes = cur().incomes.filter(x => x.id !== row.dataset.inc);
       row.remove();
       markDirty(); refreshTotals();
@@ -514,11 +568,12 @@ document.addEventListener("click", e => {
 });
 
 function topMenuItems() {
-  const items = [{ label: "New account", kbd: "Ctrl+N", run: () => newBlock() }];
+  const items = [{ icon: "plus", label: "Novo bloco", kbd: "Ctrl+N", run: newBlock }];
   const prev = previousWithData(S.key);
-  if (cur() && prev) items.push({ label: `Carry over ${monthName(prev)} again`, run: () => confirmModal("Replace this month?", `The accounts and income of ${monthName(S.key)} will be replaced with those of ${monthName(prev)}.`, "Replace", () => copyMonth(prev, true)) });
-  items.push({ label: "Open data folder", run: () => api("POST", "/api/open-data").catch(e => toast(e.message, "error")) });
-  if (cur()) items.push("-", { label: `Erase ${monthName(S.key)}`, danger: true, run: () => confirmModal(`Erase ${monthName(S.key)}?`, "Every account and income of this month will be removed.", "Erase", () => { delete S.months[S.key]; markDirty(); S.shownBalance = null; renderAll(); }) });
+  if (cur() && prev) items.push({ icon: "copy", label: `Recopiar de ${monthName(prev)}`, run: () => confirmModal("Substituir este mês?", `Os blocos e rendimentos de ${monthName(S.key)} serão trocados pelos de ${monthName(prev)}.`, "Substituir", () => copyMonth(prev, true)) });
+  items.push({ icon: "calendar", label: "Escolher mês", run: openPicker });
+  items.push({ icon: "folder", label: "Abrir pasta de dados", run: () => api("POST", "/api/open-data").catch(e => toast(e.message, "error")) });
+  if (cur()) items.push("-", { icon: "trash", label: "Apagar este mês", danger: true, run: () => confirmModal(`Apagar ${monthName(S.key)}?`, "Todos os blocos e rendimentos deste mês serão removidos.", "Apagar", () => { delete S.months[S.key]; markDirty(); renderMain(); renderSide(); }) });
   return items;
 }
 
@@ -527,7 +582,7 @@ function openMenu(anchor, items) {
   closeMenu();
   const el = document.createElement("div");
   el.className = "menu";
-  el.innerHTML = items.map((it, i) => it === "-" ? "<hr>" : `<button data-i="${i}" class="${it.danger ? "danger" : ""}">${esc(it.label)}${it.kbd ? `<kbd>${it.kbd}</kbd>` : ""}</button>`).join("");
+  el.innerHTML = items.map((it, i) => it === "-" ? "<hr>" : `<button data-i="${i}" class="${it.danger ? "danger" : ""}">${icon(it.icon)}${esc(it.label)}${it.kbd ? `<kbd>${it.kbd}</kbd>` : ""}</button>`).join("");
   document.body.appendChild(el);
   const r = anchor.getBoundingClientRect();
   const left = Math.min(window.innerWidth - el.offsetWidth - 10, Math.max(10, r.right - el.offsetWidth));
@@ -568,10 +623,31 @@ function closeModal(instant) {
 
 function confirmModal(title, text, okLabel, run) {
   const ov = showModal(`<div class="modal-head"><h2>${esc(title)}</h2><p>${esc(text)}</p></div>
-    <div class="modal-foot"><button class="btn ghost" data-m="no">Cancel</button><button class="btn primary" data-m="ok">${esc(okLabel)}</button></div>`);
+    <div class="modal-foot"><button class="btn ghost" data-m="no">Cancelar</button><button class="btn primary" data-m="ok">${esc(okLabel)}</button></div>`);
   $("[data-m=no]", ov).onclick = () => closeModal();
   $("[data-m=ok]", ov).onclick = () => { closeModal(); run(); };
   $("[data-m=ok]", ov).focus();
+}
+
+function openPicker() {
+  let year = splitKey(S.key).y;
+  const ov = showModal("", "modal picker");
+  const box = $(".picker", ov);
+  const draw = () => {
+    box.innerHTML = `<div class="yr"><button class="btn ghost sm icon" data-y="-1">${icon("left")}</button><b>${year}</b><button class="btn ghost sm icon" data-y="1">${icon("right")}</button></div>
+      <div class="grid">${MONTHS_SHORT.map((n, i) => {
+        const k = `${year}-${String(i + 1).padStart(2, "0")}`;
+        const m = S.months[k];
+        const cls = [k === S.key && "on", k === TODAY && "now", m && (m.blocks.length || m.incomes.length) && "has"].filter(Boolean).join(" ");
+        return `<button class="${cls}" data-k="${k}">${n}</button>`;
+      }).join("")}</div>`;
+  };
+  box.addEventListener("click", e => {
+    const y = e.target.closest("[data-y]"), k = e.target.closest("[data-k]");
+    if (y) { year += +y.dataset.y; draw(); }
+    if (k) { closeModal(); goMonth(k.dataset.k); }
+  });
+  draw();
 }
 
 function toast(msg, type = "", action) {
@@ -583,6 +659,14 @@ function toast(msg, type = "", action) {
   if (action) $(".btn", el).onclick = () => { action.run(); kill(); };
   setTimeout(kill, action ? 6000 : type === "error" ? 6000 : 3000);
 }
+
+document.addEventListener("mousemove", e => {
+  const card = e.target.closest?.(".block");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  card.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
 
 document.addEventListener("mousedown", e => {
   const g = e.target.closest(".grip");
@@ -604,7 +688,7 @@ document.addEventListener("dragover", e => {
   if (!card || card.dataset.bid === S.drag) return;
   e.preventDefault();
   const r = card.getBoundingClientRect();
-  const after = e.clientY > r.top + r.height / 2;
+  const after = e.clientX > r.left + r.width / 2;
   card.classList.toggle("drop-after", after);
   card.classList.toggle("drop-before", !after);
 });
@@ -629,7 +713,7 @@ function endDrag(dropped) {
   if (!S.drag) return;
   S.drag = null;
   $$(".block").forEach(c => { c.draggable = false; c.classList.remove("dragging", "drop-before", "drop-after"); });
-  if (dropped) renderAll();
+  if (dropped) renderMain(false);
 }
 
 function connectEvents() {
@@ -643,11 +727,12 @@ async function boot() {
     S.months = st.months || {};
     S.dataDir = st.dataDir;
   } catch (e) {
-    document.body.innerHTML = `<div class="blank-page"><h2>Could not connect</h2><p>${esc(e.message)}</p></div>`;
+    document.body.innerHTML = `<div class="empty"><h3>Não foi possível conectar</h3><p>${esc(e.message)}</p></div>`;
     return;
   }
   renderTop();
-  renderAll();
+  renderMain();
+  renderSide();
   connectEvents();
 }
 
