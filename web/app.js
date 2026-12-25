@@ -11,7 +11,7 @@ async function api(method, path, body) {
   const r = await fetch(path, opt);
   let data = null;
   try { data = await r.json(); } catch { }
-  if (!r.ok) throw new Error((data && data.error) || `Erro ${r.status}`);
+  if (!r.ok) throw new Error((data && data.error) || `Error ${r.status}`);
   return data;
 }
 
@@ -38,23 +38,29 @@ const ICON = {
 const icon = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[n]}</svg>`;
 const LOGO = '<svg viewBox="0 0 18 18"><g class="coin"><g transform="translate(8.1 9) rotate(-16)"><path d="M0 -6.4 L1.7 -6.4 A3.7 6.4 0 0 1 1.7 6.4 L0 6.4 Z" fill="#8c8c8c"/><path d="M0 -5.77H3.31M0 -3.99H4.59M0 -1.42H5.31M0 1.42H5.31M0 3.99H4.59M0 5.77H3.31" stroke="#000" stroke-opacity=".45" stroke-width=".35"/><ellipse rx="3.7" ry="6.4" fill="#fff"/><ellipse rx="2.96" ry="5.12" fill="none" stroke="#000" stroke-opacity=".3" stroke-width=".5"/></g></g></svg>';
 
-const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const keyOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const splitKey = k => { const [y, m] = k.split("-").map(Number); return { y, m }; };
 const shiftKey = (k, n) => { const { y, m } = splitKey(k); return keyOf(new Date(y, m - 1 + n, 1)); };
 const monthName = k => MONTHS[splitKey(k).m - 1];
 const TODAY = keyOf(new Date());
 
-const NUM = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const NUM = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmt = c => NUM.format((c || 0) / 100);
 const fmtSigned = c => (c < 0 ? "−" : "") + fmt(Math.abs(c));
 
 function parseMoney(raw) {
   let s = String(raw ?? "").replace(/R\$|\s/gi, "");
   if (!s) return 0;
-  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (/\.\d{3}(\.|$)/.test(s) && !/\.\d{1,2}$/.test(s)) s = s.replace(/\./g, "");
+  const last = Math.max(s.lastIndexOf(","), s.lastIndexOf("."));
+  if (last >= 0) {
+    const mark = s[last], decimals = s.length - last - 1;
+    const mixed = s.includes(",") && s.includes(".");
+    const isDecimal = s.split(mark).length === 2 && (mixed || decimals !== 3);
+    const digits = t => t.replace(/[.,]/g, "");
+    s = isDecimal ? digits(s.slice(0, last)) + "." + s.slice(last + 1) : digits(s);
+  }
   if (!/^\d*\.?\d*$/.test(s) || s === ".") return null;
   const v = Math.round(parseFloat(s) * 100);
   return Number.isFinite(v) && v >= 0 && v <= 100000000000 ? v : null;
@@ -98,7 +104,7 @@ async function flush() {
     await Promise.all(keys.map(k => api("PUT", `/api/months/${k}`, S.months[k] || { incomes: [], blocks: [] })));
   } catch (e) {
     keys.forEach(k => S.pending.add(k));
-    toast("Não foi possível salvar: " + e.message, "error");
+    toast("Could not save: " + e.message, "error");
   }
   if (!S.pending.size) $(".saving")?.classList.remove("on");
 }
@@ -116,13 +122,13 @@ function renderTop() {
       <div class="word">Moneta</div>
     </div>
     <div class="month-nav">
-      <button class="btn ghost icon" data-act="prev" title="Mês anterior (Ctrl+←)">${icon("left")}</button>
-      <div class="label" data-act="picker" title="Escolher mês"><div class="m"></div><div class="y"></div></div>
-      <button class="btn ghost icon" data-act="next" title="Próximo mês (Ctrl+→)">${icon("right")}</button>
+      <button class="btn ghost icon" data-act="prev" title="Previous month (Ctrl+←)">${icon("left")}</button>
+      <div class="label" data-act="picker" title="Choose a month"><div class="m"></div><div class="y"></div></div>
+      <button class="btn ghost icon" data-act="next" title="Next month (Ctrl+→)">${icon("right")}</button>
     </div>
     <div class="top-right">
-      <span class="saving" title="Salvando"></span>
-      <button class="btn ghost sm" data-act="today">Hoje</button>
+      <span class="saving" title="Saving"></span>
+      <button class="btn ghost sm" data-act="today">Today</button>
       <button class="btn ghost icon" data-act="menu">${icon("dots")}</button>
     </div>`;
   renderMonthLabel(0);
@@ -132,7 +138,7 @@ function renderMonthLabel(dir) {
   const lab = $(".month-nav .label");
   const { y } = splitKey(S.key);
   $(".m", lab).textContent = monthName(S.key);
-  $(".y", lab).textContent = y + (S.key === TODAY ? " · ATUAL" : "");
+  $(".y", lab).textContent = y + (S.key === TODAY ? " · CURRENT" : "");
   $("[data-act=today]").classList.toggle("hidden", S.key === TODAY);
   if (dir) { lab.style.setProperty("--dir", dir); lab.classList.remove("swap"); void lab.offsetWidth; lab.classList.add("swap"); }
 }
@@ -149,23 +155,23 @@ function renderMain(animate = true) {
     const prev = previousWithData(S.key);
     main.innerHTML = `<div class="empty">
       <div class="logo big-logo">${LOGO}</div>
-      <h3>${monthName(S.key)} ainda está vazio</h3>
-      <p>${prev ? `Copie os blocos de ${monthName(prev)} ${splitKey(prev).y} para começar com a mesma estrutura, ou comece do zero.` : "Crie o primeiro bloco de gastos deste mês."}</p>
+      <h3>${monthName(S.key)} is still empty</h3>
+      <p>${prev ? `Copy the blocks of ${monthName(prev)} ${splitKey(prev).y} to start with the same structure, or start from scratch.` : "Create the first expense block of this month."}</p>
       <div class="row">
-        ${prev ? `<button class="btn primary" data-act="copy-full" data-from="${prev}">${icon("copy")}Copiar de ${monthName(prev)}</button>
-        <button class="btn" data-act="copy-names" data-from="${prev}">${icon("layers")}Só os nomes</button>` : ""}
-        <button class="btn ${prev ? "ghost" : "primary"}" data-act="start-empty">${icon("plus")}Começar vazio</button>
+        ${prev ? `<button class="btn primary" data-act="copy-full" data-from="${prev}">${icon("copy")}Copy from ${monthName(prev)}</button>
+        <button class="btn" data-act="copy-names" data-from="${prev}">${icon("layers")}Names only</button>` : ""}
+        <button class="btn ${prev ? "ghost" : "primary"}" data-act="start-empty">${icon("plus")}Start empty</button>
       </div>
     </div>`;
   } else {
     main.innerHTML = `
       <div class="page-head">
-        <div><h1>Gastos</h1><div class="sub" id="head-sub"></div></div>
-        <button class="btn primary" data-act="new-block">${icon("plus")}Novo bloco</button>
+        <div><h1>Expenses</h1><div class="sub" id="head-sub"></div></div>
+        <button class="btn primary" data-act="new-block">${icon("plus")}New block</button>
       </div>
       <div class="blocks" id="blocks">
         ${m.blocks.map((b, i) => blockHTML(b, i)).join("")}
-        <button class="new-block" data-act="new-block" style="--i:${m.blocks.length}"><div><div class="plus">${icon("plus")}</div>Novo bloco</div></button>
+        <button class="new-block" data-act="new-block" style="--i:${m.blocks.length}"><div><div class="plus">${icon("plus")}</div>New block</div></button>
       </div>`;
     if (!animate) $("#blocks").classList.add("noanim");
     $$(".block", main).forEach(refreshBlock);
@@ -178,25 +184,25 @@ function renderHeadSub() {
   const el = $("#head-sub");
   if (!el) return;
   const m = cur(), mm = monthMath(m), n = m.blocks.length;
-  el.innerHTML = `${n} ${n === 1 ? "bloco" : "blocos"} · <b class="mono">R$ ${fmt(mm.out)}</b>${mm.pending ? ` · <span class="mono">R$ ${fmt(mm.pending)}</span> pendente` : ""}`;
+  el.innerHTML = `${n} ${n === 1 ? "block" : "blocks"} · <b class="mono">R$ ${fmt(mm.out)}</b>${mm.pending ? ` · <span class="mono">R$ ${fmt(mm.pending)}</span> pending` : ""}`;
 }
 
 function blockHTML(b, i) {
   return `<section class="block${b.paid ? " paid" : ""}" data-bid="${b.id}" style="--i:${i}">
     <div class="b-head">
-      <span class="grip" title="Arrastar">${icon("grip")}</span>
-      <input class="bare b-name" data-f="name" value="${esc(b.name)}" placeholder="NOME DO BLOCO" spellcheck="false" maxlength="80">
-      <button class="paid-chip${b.paid ? " on" : ""}" data-act="paid"><i></i>${b.paid ? "PAGO" : "PENDENTE"}</button>
+      <span class="grip" title="Drag">${icon("grip")}</span>
+      <input class="bare b-name" data-f="name" value="${esc(b.name)}" placeholder="BLOCK NAME" spellcheck="false" maxlength="80">
+      <button class="paid-chip${b.paid ? " on" : ""}" data-act="paid"><i></i>${b.paid ? "PAID" : "PENDING"}</button>
       <button class="btn ghost sm icon" data-act="block-menu">${icon("dots")}</button>
     </div>
-    <input class="bare b-note" data-f="note" value="${esc(b.note)}" placeholder="observação" spellcheck="false" maxlength="400">
-    <div class="b-total-row"><span class="cur">R$</span><input class="bare b-total" data-f="total" data-money inputmode="decimal" value="${b.total ? fmt(b.total) : ""}" placeholder="0,00"></div>
+    <input class="bare b-note" data-f="note" value="${esc(b.note)}" placeholder="note" spellcheck="false" maxlength="400">
+    <div class="b-total-row"><span class="cur">R$</span><input class="bare b-total" data-f="total" data-money inputmode="decimal" value="${b.total ? fmt(b.total) : ""}" placeholder="0.00"></div>
     <div class="items">
       ${b.items.map(itemHTML).join("")}
       <div class="item rest" data-rest></div>
       <div class="item add">
-        <input class="bare iv" data-add="value" data-money inputmode="decimal" placeholder="+ valor">
-        <input class="bare il" data-add="label" placeholder="o que foi?" spellcheck="false" maxlength="80">
+        <input class="bare iv" data-add="value" data-money inputmode="decimal" placeholder="+ amount">
+        <input class="bare il" data-add="label" placeholder="what was it?" spellcheck="false" maxlength="80">
         <span class="plus">${icon("plus")}</span>
       </div>
     </div>
@@ -207,8 +213,8 @@ function blockHTML(b, i) {
 function itemHTML(e) {
   return `<div class="item" data-iid="${e.id}">
     <input class="bare iv" data-f="ivalue" data-money inputmode="decimal" value="${fmt(e.value)}">
-    <input class="bare il" data-f="ilabel" value="${esc(e.label)}" placeholder="sem descrição" spellcheck="false" maxlength="80">
-    <button class="x" data-act="del-item" title="Remover">${icon("x")}</button>
+    <input class="bare il" data-f="ilabel" value="${esc(e.label)}" placeholder="no description" spellcheck="false" maxlength="80">
+    <button class="x" data-act="del-item" title="Remove">${icon("x")}</button>
   </div>`;
 }
 
@@ -218,33 +224,33 @@ function refreshBlock(card) {
   const bm = blockMath(b);
   const rest = $("[data-rest]", card);
   const totalInput = $("[data-f=total]", card);
-  totalInput.placeholder = bm.auto && bm.itemized ? fmt(bm.itemized) : "0,00";
+  totalInput.placeholder = bm.auto && bm.itemized ? fmt(bm.itemized) : "0.00";
   if (bm.rest > 0 && b.items.length) {
     rest.className = "item rest";
-    rest.innerHTML = `<span class="iv mono">${fmt(bm.rest)}</span><span class="il">variados</span><span></span>`;
+    rest.innerHTML = `<span class="iv mono">${fmt(bm.rest)}</span><span class="il">other</span><span></span>`;
   } else if (bm.rest < 0 && !bm.auto) {
     rest.className = "item rest over";
-    rest.innerHTML = `<span class="iv mono">+${fmt(-bm.rest)}</span><span class="il">acima do total</span><span></span>`;
+    rest.innerHTML = `<span class="iv mono">+${fmt(-bm.rest)}</span><span class="il">over the total</span><span></span>`;
   } else {
     rest.className = "item rest hidden";
     rest.innerHTML = "";
   }
   const ratio = bm.total ? Math.min(1, bm.itemized / bm.total) : 0;
   $(".b-foot .bar i", card).style.setProperty("--v", ratio);
-  $(".b-foot .pct", card).textContent = !b.items.length ? "nada detalhado" : bm.auto ? "total = soma dos itens" : `${Math.round(ratio * 100)}% detalhado`;
+  $(".b-foot .pct", card).textContent = !b.items.length ? "no items" : bm.auto ? "total = sum of items" : `${Math.round(ratio * 100)}% itemized`;
 }
 
 function renderSide() {
   $("#side").innerHTML = `
     <div id="sum"></div>
     <div>
-      <div class="sec-label">Rendimentos <span class="mono" id="inc-total"></span></div>
+      <div class="sec-label">Income <span class="mono" id="inc-total"></span></div>
       <div class="items incomes" id="incomes"></div>
     </div>
     <div>
-      <div class="sec-label">Últimos meses</div>
+      <div class="sec-label">Last months</div>
       <div class="history" id="history"></div>
-      <div class="hlegend"><span><i class="in"></i>Rendimentos</span><span><i class="out"></i>Gastos</span></div>
+      <div class="hlegend"><span><i class="in"></i>Income</span><span><i class="out"></i>Expenses</span></div>
     </div>`;
   renderIncomes();
   renderSummary(true);
@@ -255,12 +261,12 @@ function renderIncomes() {
   const m = cur();
   const box = $("#incomes");
   box.innerHTML = (m ? m.incomes : []).map(e => `<div class="item" data-inc="${e.id}">
-      <input class="bare il" data-f="inc-label" value="${esc(e.label)}" placeholder="sem descrição" spellcheck="false" maxlength="80">
+      <input class="bare il" data-f="inc-label" value="${esc(e.label)}" placeholder="no description" spellcheck="false" maxlength="80">
       <input class="bare iv" data-f="inc-value" data-money inputmode="decimal" value="${fmt(e.value)}">
-      <button class="x" data-act="del-inc" title="Remover">${icon("x")}</button>
+      <button class="x" data-act="del-inc" title="Remove">${icon("x")}</button>
     </div>`).join("") + `<div class="item add">
-      <input class="bare il" data-add="inc-label" placeholder="+ rendimento" spellcheck="false" maxlength="80">
-      <input class="bare iv" data-add="inc-value" data-money inputmode="decimal" placeholder="0,00">
+      <input class="bare il" data-add="inc-label" placeholder="+ income" spellcheck="false" maxlength="80">
+      <input class="bare iv" data-add="inc-value" data-money inputmode="decimal" placeholder="0.00">
       <span class="plus">${icon("plus")}</span>
     </div>`;
 }
@@ -271,22 +277,22 @@ function renderSummary(instant) {
   let sum = $("#sum");
   if (!$(".balance", sum)) {
     sum.innerHTML = `<div class="balance">
-        <div class="k">Sobra do mês</div>
+        <div class="k">Left this month</div>
         <div class="v"><small>R$</small><span data-bal></span></div>
         <div class="bar"><i></i></div>
         <div class="meta"><span data-pct></span><span data-of></span></div>
       </div>
       <div class="kv" style="margin-top:14px">
-        <div class="r"><span>Rendimentos</span><span data-k="income"></span></div>
-        <div class="r"><span>Gastos</span><span data-k="out"></span></div>
-        <div class="r"><span>Já pago</span><span data-k="paid"></span></div>
-        <div class="r strong"><span>Pendente</span><span data-k="pending"></span></div>
+        <div class="r"><span>Income</span><span data-k="income"></span></div>
+        <div class="r"><span>Expenses</span><span data-k="out"></span></div>
+        <div class="r"><span>Already paid</span><span data-k="paid"></span></div>
+        <div class="r strong"><span>Pending</span><span data-k="pending"></span></div>
       </div>`;
   }
   $(".balance", sum).classList.toggle("neg", mm.balance < 0);
   $(".balance .bar i", sum).style.setProperty("--v", pct);
-  $("[data-pct]", sum).textContent = mm.income ? `${Math.round((mm.out / mm.income) * 100)}% comprometido` : "sem rendimentos";
-  $("[data-of]", sum).textContent = `de ${fmt(mm.income)}`;
+  $("[data-pct]", sum).textContent = mm.income ? `${Math.round((mm.out / mm.income) * 100)}% committed` : "no income";
+  $("[data-of]", sum).textContent = `of ${fmt(mm.income)}`;
   for (const k of ["income", "out", "paid", "pending"]) $(`[data-k=${k}]`, sum).textContent = fmt(mm[k]);
   $("#inc-total").textContent = fmt(mm.income);
   tweenBalance(mm.balance, instant);
@@ -314,7 +320,7 @@ function renderHistory() {
   for (let i = 5; i >= 0; i--) keys.push(shiftKey(S.key, -i));
   const data = keys.map(k => ({ k, ...monthMath(S.months[k]) }));
   const max = Math.max(1, ...data.map(d => Math.max(d.income, d.out)));
-  $("#history").innerHTML = data.map((d, i) => `<button class="hcol${d.k === S.key ? " cur" : ""}${!d.income && !d.out ? " none" : ""}" data-act="goto" data-key="${d.k}" title="${monthName(d.k)} ${splitKey(d.k).y}\nRendimentos: R$ ${fmt(d.income)}\nGastos: R$ ${fmt(d.out)}\nSobra: R$ ${fmtSigned(d.balance)}">
+  $("#history").innerHTML = data.map((d, i) => `<button class="hcol${d.k === S.key ? " cur" : ""}${!d.income && !d.out ? " none" : ""}" data-act="goto" data-key="${d.k}" title="${monthName(d.k)} ${splitKey(d.k).y}\nIncome: R$ ${fmt(d.income)}\nExpenses: R$ ${fmt(d.out)}\nLeft: R$ ${fmtSigned(d.balance)}">
       <div class="bars"><i class="in" style="height:${(d.income / max) * 100}%;--i:${i}"></i><i class="out" style="height:${(d.out / max) * 100}%;--i:${i}"></i></div>
       <div class="ml">${MONTHS_SHORT[splitKey(d.k).m - 1]}</div>
     </button>`).join("");
@@ -354,7 +360,7 @@ function copyMonth(from, withValues) {
   markDirty();
   renderMain();
   renderSide();
-  toast(`${m.blocks.length} blocos copiados de ${monthName(from)}`);
+  toast(`${m.blocks.length} ${m.blocks.length === 1 ? "block" : "blocks"} copied from ${monthName(from)}`);
 }
 
 function newBlock() {
@@ -388,8 +394,8 @@ function removeBlock(id) {
   card.classList.add("removing");
   setTimeout(() => { card.remove(); renderHeadSub(); }, 260);
   refreshTotals();
-  toast(`Bloco "${b.name || "sem nome"}" removido`, "", {
-    label: "Desfazer", run: () => {
+  toast(`Block "${b.name || "unnamed"}" removed`, "", {
+    label: "Undo", run: () => {
       if (!S.months[key]) S.months[key] = { incomes: [], blocks: [] };
       S.months[key].blocks.splice(Math.min(idx, S.months[key].blocks.length), 0, b);
       S.pending.add(key); markDirty();
@@ -402,7 +408,7 @@ function duplicateBlock(id) {
   const m = cur();
   const idx = m.blocks.findIndex(b => b.id === id);
   const b = clone(m.blocks[idx]);
-  b.id = uid(); b.paid = false; b.name = b.name ? `${b.name} (cópia)` : "";
+  b.id = uid(); b.paid = false; b.name = b.name ? `${b.name} (copy)` : "";
   b.items.forEach(e => e.id = uid());
   m.blocks.splice(idx + 1, 0, b);
   markDirty();
@@ -533,7 +539,7 @@ document.addEventListener("click", e => {
       const b = findBlock(card.dataset.bid);
       b.paid = !b.paid;
       a.classList.toggle("on", b.paid);
-      a.innerHTML = `<i></i>${b.paid ? "PAGO" : "PENDENTE"}`;
+      a.innerHTML = `<i></i>${b.paid ? "PAID" : "PENDING"}`;
       a.classList.remove("pop"); void a.offsetWidth; a.classList.add("pop");
       card.classList.toggle("paid", b.paid);
       markDirty(); refreshTotals();
@@ -542,10 +548,10 @@ document.addEventListener("click", e => {
     case "block-menu": {
       const id = card.dataset.bid;
       openMenu(a, [
-        { icon: "copy", label: "Duplicar", run: () => duplicateBlock(id) },
-        { icon: "eraser", label: "Limpar itens", run: () => { const b = findBlock(id); b.items = []; markDirty(); renderMain(false); refreshTotals(); } },
+        { icon: "copy", label: "Duplicate", run: () => duplicateBlock(id) },
+        { icon: "eraser", label: "Clear items", run: () => { const b = findBlock(id); b.items = []; markDirty(); renderMain(false); refreshTotals(); } },
         "-",
-        { icon: "trash", label: "Remover bloco", danger: true, run: () => removeBlock(id) },
+        { icon: "trash", label: "Remove block", danger: true, run: () => removeBlock(id) },
       ]);
       break;
     }
@@ -568,12 +574,12 @@ document.addEventListener("click", e => {
 });
 
 function topMenuItems() {
-  const items = [{ icon: "plus", label: "Novo bloco", kbd: "Ctrl+N", run: newBlock }];
+  const items = [{ icon: "plus", label: "New block", kbd: "Ctrl+N", run: newBlock }];
   const prev = previousWithData(S.key);
-  if (cur() && prev) items.push({ icon: "copy", label: `Recopiar de ${monthName(prev)}`, run: () => confirmModal("Substituir este mês?", `Os blocos e rendimentos de ${monthName(S.key)} serão trocados pelos de ${monthName(prev)}.`, "Substituir", () => copyMonth(prev, true)) });
-  items.push({ icon: "calendar", label: "Escolher mês", run: openPicker });
-  items.push({ icon: "folder", label: "Abrir pasta de dados", run: () => api("POST", "/api/open-data").catch(e => toast(e.message, "error")) });
-  if (cur()) items.push("-", { icon: "trash", label: "Apagar este mês", danger: true, run: () => confirmModal(`Apagar ${monthName(S.key)}?`, "Todos os blocos e rendimentos deste mês serão removidos.", "Apagar", () => { delete S.months[S.key]; markDirty(); renderMain(); renderSide(); }) });
+  if (cur() && prev) items.push({ icon: "copy", label: `Copy again from ${monthName(prev)}`, run: () => confirmModal("Replace this month?", `The blocks and income of ${monthName(S.key)} will be replaced by those of ${monthName(prev)}.`, "Replace", () => copyMonth(prev, true)) });
+  items.push({ icon: "calendar", label: "Choose a month", run: openPicker });
+  items.push({ icon: "folder", label: "Open data folder", run: () => api("POST", "/api/open-data").catch(e => toast(e.message, "error")) });
+  if (cur()) items.push("-", { icon: "trash", label: "Delete this month", danger: true, run: () => confirmModal(`Delete ${monthName(S.key)}?`, "Every block and income of this month will be removed.", "Delete", () => { delete S.months[S.key]; markDirty(); renderMain(); renderSide(); }) });
   return items;
 }
 
@@ -623,7 +629,7 @@ function closeModal(instant) {
 
 function confirmModal(title, text, okLabel, run) {
   const ov = showModal(`<div class="modal-head"><h2>${esc(title)}</h2><p>${esc(text)}</p></div>
-    <div class="modal-foot"><button class="btn ghost" data-m="no">Cancelar</button><button class="btn primary" data-m="ok">${esc(okLabel)}</button></div>`);
+    <div class="modal-foot"><button class="btn ghost" data-m="no">Cancel</button><button class="btn primary" data-m="ok">${esc(okLabel)}</button></div>`);
   $("[data-m=no]", ov).onclick = () => closeModal();
   $("[data-m=ok]", ov).onclick = () => { closeModal(); run(); };
   $("[data-m=ok]", ov).focus();
@@ -727,7 +733,7 @@ async function boot() {
     S.months = st.months || {};
     S.dataDir = st.dataDir;
   } catch (e) {
-    document.body.innerHTML = `<div class="empty"><h3>Não foi possível conectar</h3><p>${esc(e.message)}</p></div>`;
+    document.body.innerHTML = `<div class="empty"><h3>Could not connect</h3><p>${esc(e.message)}</p></div>`;
     return;
   }
   renderTop();

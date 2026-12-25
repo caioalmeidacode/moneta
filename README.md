@@ -7,8 +7,9 @@ Minimal monthly expense tracker for Windows. One screen per month: expense block
 | Area | Details |
 | --- | --- |
 | Blocks | Name, note, total and paid/pending status; drag to reorder, duplicate, remove with undo |
-| Items | Value and description per entry; the unitemized part of the total shows as `variados`; a block with no total uses the sum of its items |
+| Items | Value and description per entry; the unitemized part of the total shows as `other`; a block with no total uses the sum of its items |
 | Income | Any number of entries per month |
+| Amounts | Shown as `1,250.90`; typing accepts `1250.90`, `1,250.90` and `1.250,90` |
 | Summary | Balance (income − expenses), committed percentage, paid and pending totals |
 | Months | Previous/next (`Ctrl+←` / `Ctrl+→`), month picker, copy a previous month with or without values |
 | History | Income and expenses of the last six months |

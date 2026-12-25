@@ -6,10 +6,10 @@ go build -trimpath -ldflags "-s -w -H windowsgui" -o dist\Moneta.exe ./cmd/monet
 if not errorlevel 1 go run ./tools/sign dist\Moneta.exe
 if errorlevel 1 (
   echo.
-  echo Falha na compilacao.
+  echo Build failed.
   pause
   exit /b 1
 )
 echo.
-echo Pronto: dist\Moneta.exe
+echo Done: dist\Moneta.exe
 pause
