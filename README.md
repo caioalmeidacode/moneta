@@ -37,6 +37,19 @@ go run tools/icon/main.go
 go run tools/winres/main.go
 ```
 
+## Signing
+
+`build.bat` signs the executable as `carnaleffigy` with a certificate of its own, created by the first build on the machine and shared by every app. `build.sh` signs only where the key exists.
+
+| Path | Content |
+| --- | --- |
+| `%APPDATA%\carnaleffigy\signing.key` | Private key, encrypted for the Windows user (DPAPI); never leaves the machine |
+| `%APPDATA%\carnaleffigy\carnaleffigy.cer` | Public certificate |
+
+`tools\sign\trust.bat` installs the certificate as trusted (administrator, once per PC). On another PC, copy the `.cer` there and drop it on `trust.bat`. Without that step Windows shows the publisher as unknown.
+
+The version is fixed at `33.25.12.7` in `tools/winres/main.go`.
+
 ## Flags
 
 | Flag | Default | Description |
@@ -69,6 +82,7 @@ go run tools/winres/main.go
 | `assets/` | Icon sources |
 | `tools/icon/` | Icon generator: `assets/icon.svg`, `assets/moneta.ico`, `web/img` |
 | `tools/winres/` | Windows resource generator |
+| `tools/sign/` | Authenticode signer and the certificate installer (`trust.bat`) |
 
 ## License
 
