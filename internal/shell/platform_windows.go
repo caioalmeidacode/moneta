@@ -53,7 +53,7 @@ func OpenWindow(root, url string) {
 	cmd := exec.Command(browser,
 		"--app="+url,
 		"--user-data-dir="+filepath.Join(root, "webview"),
-		"--window-size=1240,820",
+		"--window-size=1160,780",
 		"--no-first-run",
 		"--no-default-browser-check",
 		"--disable-features=Translate,msEdgeSidebarV2,msHubApps,msUndersideButton",

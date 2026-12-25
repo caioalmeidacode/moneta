@@ -25,7 +25,7 @@ func OpenWindow(root, url string) {
 	for _, b := range []string{"microsoft-edge", "google-chrome", "chromium", "chromium-browser", "brave-browser"} {
 		if p, err := exec.LookPath(b); err == nil {
 			cmd := exec.Command(p, "--app="+url, "--user-data-dir="+filepath.Join(root, "webview"),
-				"--window-size=1240,820", "--no-first-run", "--no-default-browser-check")
+				"--window-size=1160,780", "--no-first-run", "--no-default-browser-check")
 			if cmd.Start() == nil {
 				go cmd.Wait()
 				return

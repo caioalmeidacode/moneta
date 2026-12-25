@@ -1,17 +1,18 @@
 # Moneta
 
-Minimal monthly expense tracker for Windows. One screen per month: expense blocks with itemized entries, income list, balance and a six-month history.
+Monthly account book for Windows. One ruled page per month: income, accounts with their detail, a running balance and the totals at the foot. Amounts in R$.
 
 ## Features
 
 | Area | Details |
 | --- | --- |
-| Blocks | Name, note, total and paid/pending status; drag to reorder, duplicate, remove with undo |
-| Items | Value and description per entry; the unitemized part of the total shows as `variados`; a block with no total uses the sum of its items |
+| Tabs | The twelve months of a year with what is left in each; `Ctrl+←` / `Ctrl+→` turn the page; a blank month can carry over the previous one, with or without amounts |
+| Accounts | Name, note, amount and paid mark; `Enter` moves down the column; drag to reorder, duplicate, remove with undo |
+| Detail | Entries inside an account; the part of the amount without an entry shows as `not detailed`; an account with no amount uses the sum of its detail |
 | Income | Any number of entries per month |
-| Summary | Balance (income − expenses), committed percentage, paid and pending totals |
-| Months | Previous/next (`Ctrl+←` / `Ctrl+→`), month picker, copy a previous month with or without values |
-| History | Income and expenses of the last six months |
+| Left | Balance after each line; negative values are inverted, so the line where the money ends stands out |
+| Foot | Paid, still to pay, committed percentage, in, out and left |
+| Numbers | Typed as `1,234.56` or `1.234,56` |
 
 ## Requirements
 
@@ -36,6 +37,19 @@ Output: `dist/Moneta.exe`. Windows resources (icon, version info, manifest) live
 go run tools/icon/main.go
 go run tools/winres/main.go
 ```
+
+## Signing
+
+`build.bat` signs the executable as `carnaleffigy` with a certificate of its own, created by the first build on the machine and shared by every app. `build.sh` signs only where the key exists.
+
+| Path | Content |
+| --- | --- |
+| `%APPDATA%\carnaleffigy\signing.key` | Private key, encrypted for the Windows user (DPAPI); never leaves the machine |
+| `%APPDATA%\carnaleffigy\carnaleffigy.cer` | Public certificate |
+
+`tools\sign\trust.bat` installs the certificate as trusted (administrator, once per PC). On another PC, copy the `.cer` there and drop it on `trust.bat`. Without that step Windows shows the publisher as unknown.
+
+The version is fixed at `33.25.12.7` in `tools/winres/main.go`.
 
 ## Flags
 
@@ -69,7 +83,8 @@ go run tools/winres/main.go
 | `assets/` | Icon sources |
 | `tools/icon/` | Icon generator: `assets/icon.svg`, `assets/moneta.ico`, `web/img` |
 | `tools/winres/` | Windows resource generator |
+| `tools/sign/` | Authenticode signer and the certificate installer (`trust.bat`) |
 
 ## License
 
-Fonts: Geist, SIL Open Font License (`web/fonts/LICENSE.txt`).
+Font: Source Serif, SIL Open Font License (`web/fonts/LICENSE.txt`).

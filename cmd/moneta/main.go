@@ -21,9 +21,9 @@ import (
 )
 
 func main() {
-	noWindow := flag.Bool("no-window", false, "não abrir janela (apenas servidor)")
-	dataFlag := flag.String("data", "", "pasta de dados")
-	portFlag := flag.Int("port", 0, "porta fixa")
+	noWindow := flag.Bool("no-window", false, "serve the interface without opening a window")
+	dataFlag := flag.String("data", "", "data folder")
+	portFlag := flag.Int("port", 0, "fixed local port")
 	flag.Parse()
 
 	root := shell.DataRoot()
@@ -40,7 +40,7 @@ func main() {
 
 	data, err := store.Open(root)
 	if err != nil {
-		shell.Fatal("Não foi possível abrir a pasta de dados:\n" + err.Error())
+		shell.Fatal("Could not open the data folder:\n" + err.Error())
 	}
 
 	tb := make([]byte, 16)
@@ -62,7 +62,7 @@ func main() {
 
 	ln, err := server.Listen(*portFlag)
 	if err != nil {
-		shell.Fatal("Não foi possível iniciar o servidor local:\n" + err.Error())
+		shell.Fatal("Could not start the local server:\n" + err.Error())
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	jsonfile.Write(filepath.Join(root, "session.json"), shell.Session{Port: port, Token: token})
@@ -72,7 +72,7 @@ func main() {
 
 	url := fmt.Sprintf("http://127.0.0.1:%d/?t=%s", port, token)
 	if *noWindow {
-		fmt.Println("Moneta rodando em", url)
+		fmt.Println("Moneta running at", url)
 		select {}
 	}
 
